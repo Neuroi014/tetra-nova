@@ -946,7 +946,7 @@
     music.hypeBars = 0;
     drops.length = 0;
     cues.length = 0;
-    music.nextT = ctx.currentTime + (delay || 0.08);
+    music.nextT = ctx.currentTime + Math.max(delay || 0.08, 0.5);
   };
   // game-over loop: upbeat, hook-laden, and UNRESOLVED (ends on the dominant)
   // — the musical itch that makes you press ENTER again
@@ -963,7 +963,7 @@
     music.bpm = 126;
     drops.length = 0;
     cues.length = 0;
-    music.nextT = ctx.currentTime + 0.35;
+    music.nextT = ctx.currentTime + 0.55;
     syncDelay();
   };
   A.stopMusic = function () {

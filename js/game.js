@@ -1459,11 +1459,11 @@
 
   // ---------------- sound test (jukebox) ----------------
   const TRACKS = [
-    { name: 'ドリフトフォンク(序盤)', hint: '4つ打ち・疎', play: A2 => { A2.startMusic(1, 0.1); } },
-    { name: 'ドリフトフォンク(フル編成)', hint: 'コーラス全部乗せ', play: A2 => { A2.startMusic(9, 0.1); } },
-    { name: 'バイレファンキ(FEVER)', hint: '転調ラダーは8小節ごと', play: A2 => { A2.startMusic(9, 0.1); A2.setFever(true); } },
-    { name: 'ハイパーフォンク(危険域)', hint: 'ゴーストキック+サイレン', play: A2 => { A2.startMusic(11, 0.1); A2.setDanger(1); } },
-    { name: '警報フル(危険+アラーム)', hint: 'ポリスヨイプ入り', play: A2 => { A2.startMusic(11, 0.1); A2.setDanger(1); A2.setAlarm(true); } },
+    { name: 'ドリフトフォンク(序盤)', hint: '4つ打ち・疎', play: A2 => { A2.startMusic(1, 0.55); } },
+    { name: 'ドリフトフォンク(フル編成)', hint: 'コーラス全部乗せ', play: A2 => { A2.startMusic(9, 0.55); } },
+    { name: 'バイレファンキ(FEVER)', hint: '転調ラダーは8小節ごと', play: A2 => { A2.startMusic(9, 0.55); A2.setFever(true); } },
+    { name: 'ハイパーフォンク(危険域)', hint: 'ゴーストキック+サイレン', play: A2 => { A2.startMusic(11, 0.55); A2.setDanger(1); } },
+    { name: '警報フル(危険+アラーム)', hint: 'ポリスヨイプ入り', play: A2 => { A2.startMusic(11, 0.55); A2.setDanger(1); A2.setAlarm(true); } },
     { name: 'コンティニューループ', hint: 'タイトル/GAME OVER', play: A2 => { A2.startOverMusic(); } },
   ];
   let musicOpen = false, musSel = 0, musPlaying = -1;
@@ -1485,7 +1485,7 @@
       const row = document.createElement('div');
       row.className = 'srow';
       row.innerHTML = '<span class="slabel">' + tr.name + '</span>' +
-        '<span class="sctrl"><b class="sval" id="mus_' + i + '">' + tr.hint + '</b></span>';
+        '<span class="sctrl"><span class="shint" id="mus_' + i + '">' + tr.hint + '</span></span>';
       row.addEventListener('click', () => { musSel = i; jukePlay(i); });
       dom.musList.appendChild(row);
     });
@@ -1495,12 +1495,17 @@
       const row = dom.musList.children[i];
       if (row) row.classList.toggle('sel', i === musSel);
       const el = document.getElementById('mus_' + i);
-      if (el) el.textContent = i === musPlaying ? '♪ 再生中' : tr.hint;
+      if (el) {
+        el.textContent = i === musPlaying ? '♪ 再生中' : tr.hint;
+        el.classList.toggle('on', i === musPlaying);
+      }
     });
   }
   function openJukebox() {
     if (musicOpen || G.mode !== 'title') return;
-    musicOpen = true; musSel = 0; musPlaying = -1;
+    musicOpen = true;
+    musSel = TRACKS.length - 1;        // the continue loop is what's playing now
+    musPlaying = TRACKS.length - 1;
     buildJukeboxDom(); renderJukebox();
     showOverlay('music');
     Audio().resume(); Audio().sfx.ui();
