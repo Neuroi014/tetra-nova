@@ -922,26 +922,30 @@
   }
   const kicks = []; // scheduled kick times (audio clock)
 
-  function hardCutMusic(resumeAt) {
+  function hardCutMusic() {
     if (!ctx || !musicOut) return;
     const now = ctx.currentTime;
+    // zero through the stale-note window (0.45s lookahead), then ramp fully
+    // back BEFORE the next track's first note (all starts are >= +0.6s) —
+    // restoring at note time was shaving the attack off opening bass hits
     musicOut.gain.cancelScheduledValues(now);
     musicOut.gain.setValueAtTime(0.0001, now);
-    musicOut.gain.setTargetAtTime(1, Math.max(resumeAt || 0, now + 0.55), 0.08);
+    musicOut.gain.setValueAtTime(0.0001, now + 0.45);
+    musicOut.gain.linearRampToValueAtTime(1, now + 0.53);
     for (const g of [delayFb, delayWet]) {
       if (!g) continue;
       g.gain.cancelScheduledValues(now);
       g.gain.setValueAtTime(0.0001, now);
+      g.gain.setValueAtTime(0.0001, now + 0.45);
     }
-    if (delayFb) delayFb.gain.setTargetAtTime(0.22, now + 0.75, 0.06);
-    if (delayWet) delayWet.gain.setTargetAtTime(0.24, now + 0.75, 0.06);
+    if (delayFb) delayFb.gain.linearRampToValueAtTime(0.22, now + 0.53);
+    if (delayWet) delayWet.gain.linearRampToValueAtTime(0.24, now + 0.53);
   }
 
   A.startMusic = function (level, delay) {
     if (!ctx) return;
-    // R-spam / screen transitions: kill every note of the previous context.
-    // Restore right after the stale window so the READY kick pulse survives.
-    hardCutMusic(ctx.currentTime + 0.47);
+    // R-spam / screen transitions: kill every note of the previous context
+    hardCutMusic();
     A.setMusicLevel(level);
     music.playing = true;
     music.over = false;
@@ -951,13 +955,13 @@
     music.hypeBars = 0;
     drops.length = 0;
     cues.length = 0;
-    music.nextT = ctx.currentTime + Math.max(delay || 0.08, 0.5);
+    music.nextT = ctx.currentTime + Math.max(delay || 0.08, 0.6);
   };
   // game-over loop: upbeat, hook-laden, and UNRESOLVED (ends on the dominant)
   // — the musical itch that makes you press ENTER again
   A.startOverMusic = function () {
     if (!ctx) return;
-    hardCutMusic(ctx.currentTime + 0.55);
+    hardCutMusic();
     music.playing = true;
     music.over = true;
     music.step = 0;
@@ -968,7 +972,7 @@
     music.bpm = 126;
     drops.length = 0;
     cues.length = 0;
-    music.nextT = ctx.currentTime + 0.55;
+    music.nextT = ctx.currentTime + 0.6;
     syncDelay();
   };
   A.stopMusic = function () {
