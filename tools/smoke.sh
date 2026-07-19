@@ -31,7 +31,7 @@ if [ -x "$CHROME" ] || command -v "$CHROME" >/dev/null 2>&1; then
   echo "$T"
 
   echo "== headless render =="
-  SHOT=$(mktemp -t tn_shot).png
+  SHOT="${TMPDIR:-/tmp}/tn_shot_$$.png"   # portable (BSD/GNU mktemp differ)
   "$CHROME" $CFLAGS \
     --screenshot="$SHOT" --window-size=1280,800 --virtual-time-budget=3000 \
     "file://$PWD/index.html?shot=15000&show=1&seed=5" 2>/dev/null
