@@ -356,6 +356,7 @@
   // momentarily dip the music so a payoff SFX reads clearly
   // (perceived loudness without absolute loudness)
   let sfxPaused = false;
+  let goVoiceT = 0;   // READY→GO の「GO!!」ボイス予約 — ポーズ/停止で必ず破棄する
   function duckMusicFor(dur, depth) {
     if (!ctx || !musicOut || sfxPaused) return;
     const now = ctx.currentTime;
@@ -471,7 +472,7 @@
   }
   A.announce = function (text, o) {
     if (!A.voiceOn) return;
-    if (!ctx || A.muted || !('speechSynthesis' in window)) return;
+    if (!ctx || A.muted || sfxPaused || !('speechSynthesis' in window)) return;
     o = o || {};
     try {
       if (!voiceTried) pickVoice();
@@ -851,7 +852,8 @@
       coinShower(12, g0 + 0.08);
       crowdRoar(1.15);
       sparkle(0.94, 0.2, 2400);
-      setTimeout(() => A.announce('GO!!', { force: true, rate: 1.3, pitch: 1.35 }),
+      clearTimeout(goVoiceT);
+      goVoiceT = setTimeout(() => A.announce('GO!!', { force: true, rate: 1.3, pitch: 1.35 }),
         Math.max(0, intro * 1000 - 120));
     },
     record() {
@@ -1043,6 +1045,7 @@
   };
   A.stopMusic = function () {
     music.playing = false; cues.length = 0;
+    clearTimeout(goVoiceT);
     // scheduled notes (0.45s lookahead) must not bleed into what comes next
     if (ctx && musicOut) {
       const now = ctx.currentTime;
@@ -1063,7 +1066,10 @@
   };
   A.setPaused = function (p) {
     sfxPaused = p;
-    if (p && 'speechSynthesis' in window) { try { speechSynthesis.cancel(); } catch (e) { } }
+    if (p) {
+      clearTimeout(goVoiceT);
+      if ('speechSynthesis' in window) { try { speechSynthesis.cancel(); } catch (e) { } }
+    }
     if (ctx) {
       musicOut.gain.cancelScheduledValues(ctx.currentTime);
       musicOut.gain.setTargetAtTime(p ? 0.08 : 1, ctx.currentTime, 0.12);

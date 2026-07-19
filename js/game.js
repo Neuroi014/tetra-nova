@@ -861,7 +861,7 @@
     if (dom.demoBadge) dom.demoBadge.classList.add('show');
     if (dom.tPause) dom.tPause.classList.remove('on');
     demoNarrate('DEMO PLAY — 全演出ショーケース(ENTERで終了)');
-    demoStatus('第1幕:右端を1列空けて TETRIS!');
+    demoStatus('序幕:T-SPIN DOUBLE を仕込む');
   };
 
   // ---------------- init ----------------
@@ -873,7 +873,7 @@
       'cutinKanji', 'feverBadge', 'reachBadge', 'cbTop', 'cbBot',
       'grade', 'best', 'toasts', 'demoBadge', 'demoStat',
       'btnStart', 'btnDemo', 'btnRetry', 'btnTitle2', 'tPause',
-      'ovSettings', 'setList', 'btnSettings', 'btnSettings2', 'btnQuit',
+      'ovSettings', 'setList', 'btnSettings', 'btnSettings2', 'btnQuit', 'btnRestart',
       'ovMusic', 'musList', 'btnMusic', 'btnMusicBack', 'btnSettingsBack',
       'rushBadge', 'rushVal', 'ovHelp', 'btnHelp', 'btnHelpBack']) {
       dom[id] = document.getElementById(id);
@@ -1708,8 +1708,13 @@
       Audio().sfx.ui(); backToTitle();
       Audio().stopMusic(); Audio().startOverMusic();
     });
+    if (dom.btnRestart) dom.btnRestart.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (G.mode !== 'paused') return;
+      Audio().sfx.ui(); G.start();
+    });
     if (dom.ovPause) dom.ovPause.addEventListener('click', (e) => {
-      if (e.target.closest('#btnSettings2') || e.target.closest('#btnQuit')) return;
+      if (e.target.closest('#btnSettings2') || e.target.closest('#btnQuit') || e.target.closest('#btnRestart')) return;
       if (G.mode === 'paused' && !settingsOpen) G.pause(false);
     });
     if (dom.demoBadge) dom.demoBadge.addEventListener('click', () => {
