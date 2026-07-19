@@ -807,7 +807,7 @@ body.touch #tPause.on { display: flex; }
   user-select: none;
 }
 .srow .sarr:active { background: rgba(90, 180, 255, 0.25); }
-#btnSettings, #btnSettings2, #btnQuit, #btnMusicBack, #btnSettingsBack {
+#btnSettings, #btnSettings2, #btnQuit, #btnMusic, #btnMusicBack, #btnSettingsBack {
   margin-top: 10px;
   font-size: 13px;
   letter-spacing: 0.15em;
