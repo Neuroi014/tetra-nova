@@ -84,7 +84,8 @@
       <div><b>上へフリック</b><span>ホールド</span></div>
     </div>
     <p class="press" id="btnStart">PRESS ENTER</p>
-    <p class="pressSub" id="btnDemo">▶ 演出デモを見る</p>
+    <p class="pressSub" id="btnDemo">▶ 演出デモを見る (D)</p>
+    <p class="pressSub" id="btnHelp">? 遊び方 (H)</p>
     <p class="pressSub" id="btnSettings">⚙ 設定 (S)</p>
     <p class="pressSub" id="btnMusic">♪ サウンドテスト (J)</p>
     <p class="notice">⚠ 光の点滅表現があります(F キーで演出を弱められます) · PC: キーボード / スマホ: タッチ操作</p>
@@ -95,6 +96,32 @@
     <p class="press">ENTER / ESC / P で再開 &nbsp;·&nbsp; R でリスタート &nbsp;·&nbsp; Q でタイトルへ</p>
     <p class="pressSub obtn" id="btnQuit">タイトルへ戻る</p>
     <p class="pressSub" id="btnSettings2">⚙ 設定 (S)</p>
+  </div>
+  <div id="ovHelp" style="display:none">
+    <h2>遊び方</h2>
+    <div id="helpBody">
+      <p class="hLead">ふつうのテトリス。ただし脳汁の量が異常。</p>
+      <h4>🧱 消して稼ぐ</h4>
+      <p><b>TETRIS(4列同時消し)</b> — 右端を1列空けて積み、Iミノをぶっ刺す。基本にして最強。<br>
+      <b>T-SPIN</b> — Tミノを回転で隙間にねじ込む。TETRISより高効率。<br>
+      <b>B2B</b> — 大技(TETRIS/T-Spin)を続けると1.5倍。切らすな。<br>
+      <b>コンボ</b> — 連続で消すたび加点。<b>パーフェクトクリア</b> — 全消し。祭。</p>
+      <h4>🎰 光ったら</h4>
+      <p><b>REACH</b> — 「あと1手でデカいのが来る」の合図。<b>激アツ</b>(金)はほぼ確。<br>
+      <b>JACKPOT</b> — リーチ中にTETRISを決める → <b>RUSH突入(20秒間 得点×1.5)</b>。RUSH中のTETRISで延長。<br>
+      <b>金色のミノ</b> — 低確率で降臨。そのミノで消すと<b>得点×2</b>。ためらわず使え。</p>
+      <h4>🔥 状態異常(いい意味で)</h4>
+      <p><b>FEVER</b> — B2B×4 か 4コンボで突入。音楽が変わり全部が加速する。<br>
+      <b>警報</b> — 画面が赤い=死にかけ。ここから生還した時の脳汁が一番深い。</p>
+      <h4>📈 積み上がるもの</h4>
+      <p><b>段位</b> — スコアで 9級 → … → 初段 → 名人 → <b>神</b>。<b>実績</b>と<b>自己ベスト</b>は保存される。<br>
+      ベスト更新が近づくと画面が教えてくれる。逃すな。</p>
+      <h4>⚙ 困ったら</h4>
+      <p>眩しい → 設定(S)の<b>低刺激モード</b>。操作が忙しい → <b>横移動の速さ</b>を「ゆったり」に。<br>
+      とりあえず見たい → タイトルで <b>D</b>(AIが全演出を実演)。</p>
+    </div>
+    <p class="press">ESC / H で戻る</p>
+    <p class="pressSub obtn" id="btnHelpBack">← タイトルへ戻る</p>
   </div>
   <div id="ovMusic" style="display:none">
     <h2>SOUND TEST</h2>
@@ -111,7 +138,7 @@
   <div id="ovOver" style="display:none">
     <h2 class="go">GAME OVER</h2>
     <div id="finalStats"></div>
-    <p class="press"><span class="obtn" id="btnRetry">ENTER でもう一度</span>&nbsp;·&nbsp;<span class="obtn" id="btnTitle2">ESC でタイトルへ</span></p>
+    <p class="press"><span class="obtn" id="btnRetry">ENTER / R でもう一度</span>&nbsp;·&nbsp;<span class="obtn" id="btnTitle2">ESC でタイトルへ</span></p>
   </div>
 </div>
 

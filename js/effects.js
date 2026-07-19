@@ -48,12 +48,19 @@
   };
   FX.reset();
 
-  FX.setIntensity = function (i) { FX.fxScale = [0.25, 0.5, 0.75, 1][Math.max(0, Math.min(3, i))]; };
+  FX.setIntensity = function (i) {
+    const lvl = Math.max(0, Math.min(3, i));
+    FX.fxScale = [0.12, 0.5, 0.75, 1][lvl];
+    FX.minimal = lvl === 0;   // MINIMAL: whole effect categories off, not just quieter
+    if (typeof document !== 'undefined') document.body.classList.toggle('fxmin', FX.minimal);
+  };
+  FX.clearSchedules = function () { FX.queue.length = 0; };
   FX.shakeScale = 1;      // user setting: camera shake amount
   FX.photoSafe = false;   // user setting: cap flashes/glitch strobing
 
   // ---- primitives ----
   FX.hitstop = function (dur, scale) {
+    if (FX.minimal) return;
     if (dur * 1 > FX.hitT * FX.hitScale) { FX.hitT = dur; FX.hitScale = scale == null ? 0.08 : scale; }
   };
   FX.shake = function (a) { FX.shakeAmp = Math.min(2.4, FX.shakeAmp + a * FX.fxScale * FX.shakeScale); };
@@ -95,12 +102,15 @@
     const s = FX.photoSafe ? 0.3 : 1;
     FX.glitch = Math.min(1, Math.max(FX.glitch, a * FX.fxScale * s));
   };
-  FX.squashKick = function (a) { FX.squashV += a * FX.fxScale; };
+  FX.squashKick = function (a) {
+    if (FX.minimal) return; FX.squashV += a * FX.fxScale; };
   FX.orbitKick = function (a) {
+    if (FX.minimal) return;
     FX.orbitV += (Math.random() < 0.5 ? -1 : 1) * a * FX.fxScale;
   };
   // crossing diagonal light blades
   FX.slash = function (rgb, count) {
+    if (FX.minimal) return;
     const P = Pt();
     for (let i = 0; i < (count || 2); i++) {
       FX.schedule(i * 0.07, () => {
@@ -115,6 +125,7 @@
   };
   // firework: rising streak, then a spherical color burst + ring
   FX.firework = function (x, y, rgb) {
+    if (FX.minimal) return;
     const P = Pt();
     const apex = y + rnd(4, 7);
     P.burst(x, y - 2, rgb, 7, 4, { dir: Math.PI / 2, spread: 0.06, life: 1.1, grav: 2, drag: 0.1, len: 1.6 });
@@ -127,6 +138,7 @@
   };
   // kanji seal stamp behind the main popup
   FX.seal = function (glyph, rgb, size, life) {
+    if (FX.minimal) return;
     FX.popups.push({
       text: glyph, x: 0, y: 11.5, z: 1.1, size: size || 6.5,
       style: 'seal', age: 0, life: life || 0.85, rot: rnd(-0.15, 0.15),

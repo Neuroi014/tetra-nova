@@ -82,7 +82,8 @@ html, body {
 }
 
 .badge {
-  display: none;
+  display: block;
+  visibility: hidden;
   font-size: 17px;
   font-weight: 900;
   letter-spacing: 0.12em;
@@ -90,7 +91,7 @@ html, body {
   border-radius: 999px;
   border: 1px solid;
 }
-.badge.show { display: block; }
+.badge.show { visibility: visible; }
 .badge.gold {
   color: #ffe9a8;
   border-color: rgba(255, 200, 80, 0.55);
@@ -869,3 +870,63 @@ body.touch #tPause.on { display: flex; }
   0%, 100% { filter: brightness(1); }
   50% { filter: brightness(1.9) drop-shadow(0 0 10px rgba(255, 160, 60, 0.9)); }
 }
+
+/* ---------------- settings danger zone ---------------- */
+.srow.danger {
+  margin-top: 14px;
+  border-top: 1px solid rgba(255, 110, 110, 0.25);
+  border-radius: 0 0 10px 10px;
+}
+.srow.danger .slabel { color: #e08a8a; }
+.srow.danger .sval { color: #ff9d9d; }
+.srow.danger.sel {
+  border-color: rgba(255, 110, 110, 0.55);
+  background: rgba(90, 20, 25, 0.35);
+  box-shadow: 0 0 16px rgba(255, 60, 60, 0.15);
+}
+
+/* ---------------- help (遊び方) ---------------- */
+#helpBody {
+  margin: 20px auto 14px;
+  width: min(560px, 94vw);
+  max-height: 56vh;
+  overflow-y: auto;
+  touch-action: pan-y;
+  text-align: left;
+  background: rgba(6, 10, 28, 0.6);
+  border: 1px solid rgba(110, 170, 255, 0.3);
+  border-radius: 14px;
+  padding: 18px 22px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font-size: 13.5px;
+  line-height: 1.85;
+  color: #a9c6ea;
+}
+#helpBody .hLead {
+  font-size: 15px;
+  font-weight: 800;
+  color: #eaf5ff;
+  margin-bottom: 4px;
+}
+#helpBody h4 {
+  margin: 14px 0 4px;
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  color: #7fb2ff;
+}
+#helpBody b { color: #ffe9a8; font-weight: 800; }
+
+/* ---------------- true MINIMAL: the DOM celebrations calm down too ---------------- */
+body.fxmin #cutin .band { opacity: 0.3; animation-duration: 0.7s; }
+body.fxmin #cutinText,
+body.fxmin #cutin.mega #cutinText,
+body.fxmin #cutin.big #cutinText {
+  font-size: clamp(34px, 4.5vw, 64px);
+  animation: cutinText 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+  filter: none;
+}
+body.fxmin #cutinKanji { display: none; }
+body.fxmin #feverBadge { font-size: 20px; animation: none; }
+body.fxmin #rushBadge { animation: none; }
+body.fxmin .panel { box-shadow: none; }

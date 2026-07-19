@@ -78,6 +78,7 @@
   };
 
   P.confetti = function (count) {
+    if (window.TN && window.TN.FX && window.TN.FX.minimal) return;
     const cols = [[0, 0.94, 1], [1, 0.18, 0.33], [1, 0.84, 0], [0, 1, 0.53], [0.78, 0, 1], [1, 0.6, 0]];
     for (let i = 0; i < count; i++) {
       const c = newCube(); if (!c) return;
@@ -170,6 +171,7 @@
 
   // 連チャン gold payout rain: shimmering gold debris + glints from the sky
   P.goldRain = function (count) {
+    if (window.TN && window.TN.FX && window.TN.FX.minimal) return;
     for (let i = 0; i < count; i++) {
       if (Math.random() < 0.5) {
         const c = newCube(); if (!c) return;
@@ -235,6 +237,7 @@
   // Giant translucent tetrominoes raining in the background
   const RAIN_SHAPES = 'IJLOSZT';
   P.pieceRain = function (count) {
+    if (window.TN && window.TN.FX && window.TN.FX.minimal) return;
     const Core = window.TN.Core;
     if (!Core) return;
     for (let i = 0; i < count; i++) {

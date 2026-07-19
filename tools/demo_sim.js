@@ -20,6 +20,28 @@ function wellRowsNAt(board, n) {
 }
 const wellRowsAt = b => wellRowsNAt(b, 4);
 
+/* a tetris-ready I-shaft in ANY column (col-9 preferred but not required) */
+function wellRowsColAt(board, c) {
+  let y0 = 23;
+  for (let y = 23; y >= 0; y--) { if (board[y * 10 + c]) break; y0 = y; }
+  if (y0 > 20) return 0;
+  let wr = 0;
+  for (let y = y0; y < Math.min(24, y0 + 4); y++) {
+    let ok2 = true;
+    for (let x = 0; x < 10; x++) if (x !== c && !board[y * 10 + x]) { ok2 = false; break; }
+    if (ok2) wr++;
+  }
+  return wr;
+}
+function bestFireCol(board) {
+  let bc = -1, bw = 0;
+  for (let c = 9; c >= 0; c--) {
+    const w = wellRowsColAt(board, c);
+    if (w > bw && !Core.collides(board, Core.cellsOf('I', 1, c - 0.5, 21))) { bw = w; bc = c; }
+  }
+  return { c: bc, wr: bw };
+}
+
 /* rows ready for the 2-wide combo channel (cols 8+9): bottom 10 rows with
  * cols 0-7 full and the channel not yet closed */
 function comboBankAt(board) {
@@ -535,13 +557,15 @@ function stepDirector(s, D) {
     const wr8 = wellRowsNAt(s.board, 8);
     const prof = stalled ? 'safe'
       : D.act === 'chain' ? (chainLive ? 'chainBank1' : 'chainBank0') : 'show';
+    const fc = bestFireCol(s.board);
     const fire =
-      (D.act === 'tetris' && ((wr >= 4) || (wr >= 3 && h >= 11) || (wr >= 2 && h >= 13))) ||
-      (D.act === 'chain' && wr >= 4);
-    if (wellOpen && fire && (t === 'I' || s.hold === 'I')) {
+      (D.act === 'tetris' && ((fc.wr >= 4) || (wr >= 3 && h >= 11) || (wr >= 2 && h >= 13))) ||
+      (D.act === 'chain' && fc.wr >= 4);
+    const fireCx = fc.wr >= 4 ? fc.c - 0.5 : 8.5;
+    if ((fc.wr >= 4 || wellOpen) && fire && (t === 'I' || s.hold === 'I')) {
       if (t !== 'I') holdSwap();
       if (s.active && s.active.t === 'I') {
-        ev = place({ rot: 1, cx: 8.5 });
+        ev = place({ rot: 1, cx: fireCx });
         if (ev.lines === 4) {
           D.tetrises++;
           D.sinceFire = 0; D.wrBest = 0; D.wrStuckP = 0;
@@ -578,7 +602,8 @@ function stepDirector(s, D) {
   } else if (D.act === 'survive') {
     if (D.svPhase === 0 && h >= 17) { D.svPhase = 1; D.svT = D.actP; D.recoverN++; }
     if (D.svPhase === 1 && D.actP - D.svT > 24) { D.svPhase = 2; D.svT = D.actP; }
-    const fireable = wellOpen && wr >= 4 && (t === 'I' || s.hold === 'I');
+    const svc = bestFireCol(s.board);
+    const fireable = svc.wr >= 4 && (t === 'I' || s.hold === 'I');
     if (D.svPhase === 0) {
       if (t === 'I' && !s.hold && !s.holdUsed) {
         if (!holdSwap()) return { spawnFail: true };
@@ -591,7 +616,7 @@ function stepDirector(s, D) {
       if (fireable && h >= 14) {
         if (t !== 'I') holdSwap();
         if (s.active && s.active.t === 'I') {
-          ev = place({ rot: 1, cx: 8.5 });
+          ev = place({ rot: 1, cx: svc.c - 0.5 });
           if (ev.lines === 4) D.tetrises++;
         }
       }
@@ -610,7 +635,7 @@ function stepDirector(s, D) {
       if (fireable) {
         if (t !== 'I') holdSwap();
         if (s.active && s.active.t === 'I') {
-          ev = place({ rot: 1, cx: 8.5 });
+          ev = place({ rot: 1, cx: svc.c - 0.5 });
           if (ev.lines === 4) D.tetrises++;
         }
       }

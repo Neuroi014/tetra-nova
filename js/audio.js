@@ -17,6 +17,7 @@
   A.energyVal = 0;
   A.voiceOn = true;
   let userVol = { m: 1, b: 1, s: 1 };
+  const BGM_TRIM = 0.72;   // BGM rides under the SFX, not over them
   let musicVol = null, sfxVol = null, delayFb = null, delayWet = null;
 
   // ---------- bootstrap ----------
@@ -53,7 +54,7 @@
     // musicOut is the single gate every music path passes through —
     // pause attenuation lives here so nothing can bypass it
     musicOut = ctx.createGain(); musicOut.gain.value = 1;
-    musicVol = ctx.createGain(); musicVol.gain.value = userVol.b;
+    musicVol = ctx.createGain(); musicVol.gain.value = userVol.b * BGM_TRIM;
     musicOut.connect(musicVol); musicVol.connect(master);
 
     duck = ctx.createGain(); duck.gain.value = 1;
@@ -197,7 +198,7 @@
     if (v.s != null) userVol.s = v.s;
     if (!ctx) return;
     if (master && !A.muted) master.gain.setTargetAtTime(0.85 * userVol.m, ctx.currentTime, 0.03);
-    if (musicVol) musicVol.gain.setTargetAtTime(userVol.b, ctx.currentTime, 0.03);
+    if (musicVol) musicVol.gain.setTargetAtTime(userVol.b * BGM_TRIM, ctx.currentTime, 0.03);
     if (sfxVol) sfxVol.gain.setTargetAtTime(userVol.s, ctx.currentTime, 0.03);
   };
   A.setMuted = function (m) {
@@ -339,6 +340,17 @@
     musicOut.gain.cancelScheduledValues(now);
     musicOut.gain.setTargetAtTime(depth, now, 0.02);
     musicOut.gain.setTargetAtTime(1, now + dur, 0.18);
+  }
+
+  // big-hit throttle: two full celebration stacks inside ~0.6s overload the
+  // master compressor into a perceived dropout — the second hit plays lean
+  let lastBigHit = -10;
+  function bigHitScale() {
+    if (!ctx) return 1;
+    const now = ctx.currentTime;
+    const s = now - lastBigHit < 0.6 ? 0.5 : 1;
+    lastBigHit = now;
+    return s;
   }
 
   // ---------- dopamine kit ----------
@@ -560,12 +572,13 @@
     tetris(chain) {
       const t = ctx.currentTime;
       const ch = Math.min(chain || 0, 6);
+      const bh = bigHitScale();
       // hard music dip right at impact — the silence-gap makes the hit land 3x heavier
       duckMusicFor(0.9 + ch * 0.1, 0.3);
       // THE BOMB: pitched-down real 808 sub + kick layer through the kick crunch
-      smp('sub', { t, vol: 1.0, rate: 0.75, dest: crunchKick });
-      smp('kick', { t, vol: 1.0, rate: 0.9, dest: crunchKick });
-      braam(1.5 + ch * 0.18);
+      smp('sub', { t, vol: 1.0 * bh, rate: 0.75, dest: crunchKick });
+      smp('kick', { t, vol: 1.0 * bh, rate: 0.9, dest: crunchKick });
+      if (bh >= 1) braam(1.5 + ch * 0.18);
       // explosion splash + long rumble tail
       noiseHit({ type: 'lowpass', f0: 3000, f1: 300, dur: 1.1, vol: 0.5, verb: 0.4 });
       tone({ type: 'sine', f0: 44, f1: 30, dur: 1.2, vol: 0.5, t: t + 0.05 });
@@ -1031,6 +1044,12 @@
     if (ctx) {
       musicOut.gain.cancelScheduledValues(ctx.currentTime);
       musicOut.gain.setTargetAtTime(p ? 0.08 : 1, ctx.currentTime, 0.12);
+      if (sfxVol) {
+        // already-scheduled one-shots (READY roll, celebration tails) must
+        // not keep blaring over the pause screen
+        sfxVol.gain.cancelScheduledValues(ctx.currentTime);
+        sfxVol.gain.setTargetAtTime(p ? 0.05 : userVol.s, ctx.currentTime, 0.08);
+      }
     }
   };
 

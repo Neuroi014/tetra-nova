@@ -33,6 +33,7 @@
       fps: q.has('fps'),
       settings: q.has('settings'),
       music: q.has('music'),
+      help: q.has('help'),
     };
   }
 
@@ -124,7 +125,7 @@
       if (dt > 0.05) dt = 0.05;
       if (dt < 0) dt = 0;
       try {
-        TN.FX.update(dt);
+        TN.FX.update(TN.Game.mode === 'paused' ? 0 : dt);
         TN.Game.update(dt);
         TN.Particles.update(TN.FX.simDt);
         TN.Audio.update();

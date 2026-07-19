@@ -30,16 +30,27 @@
   //  Lv31+   : GRAND MASTER — guideline §5.9 Classic Lock Down (step reset,
   //            TGM lineage): move/rotate NEVER refresh the timer, only falling
   //            to a lower row does; delay eases to the Shirase floor 133ms (8f)
+  // Post-saturation difficulty (gravity caps at lv20, so the squeeze must
+  // come from lock delay + reset budget, TGM/Tetris-Effect style — and it
+  // must ENGAGE where real runs actually live, not at lv30+):
+  //   lv<=15  : guideline 0.5s, Extended Placement 15 resets
+  //   16-28   : lock delay slides 0.5 → 0.133s (8 frames, Shirase floor)
+  //   29+     : 0.117s (7f) floor, reset budget shrinks 15→10→6→3
   function lockDelaySec(lv) {
-    if (lv <= 20) return 0.5;
-    if (lv <= 30) return 0.5 - (lv - 20) * 0.0408;            // → 0.092 at 30
-    return Math.max(0.133, 0.2 - (lv - 30) * 0.007);          // → 8f floor
+    if (lv <= 15) return 0.5;
+    if (lv <= 28) return 0.5 - (lv - 15) * ((0.5 - 0.133) / 13);
+    return Math.max(0.117, 0.133 - (lv - 28) * 0.004);
   }
   function lockResets(lv) {
-    return lv <= 30 ? 15 : 0;   // 0 = Classic lockdown: no move resets at all
+    if (lv <= 18) return 15;
+    if (lv <= 24) return 10;
+    if (lv <= 29) return 6;
+    return 3;
   }
-  // no entry delay: input never waits for effects
-  const ARE = 0, ARE_CLEAR = 0;
+  // entry delay: zero on plain locks (responsiveness), a short beat after
+  // line clears so the payoff lands — modern guideline line-clear delay.
+  // Held inputs carry through it (charged DAS / IRS / IHS).
+  const ARE = 0;
 
   G.mode = 'title';
   G.s = null;
@@ -64,9 +75,10 @@
   let demoRecovering = false, demoRecoverN = 0, demoRecP = 0;
   let demoSinceFire = 0, demoWrBest = 0, demoWrStuck = 0, demoFever = false, demoLastP = -1;
   let demoStallPrev = false;
-  let demoTsdPlan = null, demoTsdC = 4, demoSoftLand = false, demoQueuePiece = -1;
+  let demoTsdPlan = null, demoTsdC = 4, demoSoftLand = false, demoQueuePiece = -1, demoIdle = 0;
   let demoStatBase = '', demoStatT = 0;
   let rushT = 0, nearBestOn = false;
+  let tetrisChain = 0, lastDiffTetris = false;
   const demoClone = new Uint8Array(240);
   let gradeIdx = -1;
   const runAch = new Set(); let persistAch = new Set();
@@ -197,6 +209,32 @@
     return wr;
   }
   function wellRowsAt(board) { return wellRowsNAt(board, 4); }
+
+  // a 4-high I-shaft anywhere on the board (the demo no longer insists on
+  // the col-9 well when another column is already tetris-ready)
+  function wellRowsColAt(board, c) {
+    let y0 = 23;
+    for (let y = 23; y >= 0; y--) { if (board[y * 10 + c]) break; y0 = y; }
+    if (y0 > 20) return 0;
+    let wr = 0;
+    for (let y = y0; y < Math.min(24, y0 + 4); y++) {
+      let okRow = true;
+      for (let x = 0; x < 10; x++) {
+        if (x !== c && !board[y * 10 + x]) { okRow = false; break; }
+      }
+      if (okRow) wr++;
+    }
+    return wr;
+  }
+  function bestFireCol(board) {
+    const C = Core();
+    let bc = -1, bw = 0;
+    for (let c = 9; c >= 0; c--) {
+      const w = wellRowsColAt(board, c);
+      if (w > bw && !C.collides(board, C.cellsOf('I', 1, c - 0.5, 21))) { bw = w; bc = c; }
+    }
+    return { c: bc, wr: bw };
+  }
 
   function demoHoles(board) {
     let holes = 0;
@@ -646,6 +684,7 @@
           }
           if (!demoTsdPlan) abort();
         }
+        if (demoTsdPlan && !demoTsdPlan.length) abort();   // plan diverged: bail, don't freeze
         if (demoAct === 'tspin' && demoTsdPlan && demoTsdPlan.length) {
           const act2 = demoTsdPlan.shift();
           if (act2.kind === 'stash') { demoQueue.push({ t: 'hold' }); return; }
@@ -702,12 +741,13 @@
       }
       if (!finale) {
         // fire the loaded tetris — B2B/fever stay alive through the alarm
-        const svFire = wellOpen && wr >= 4 && (t === 'I' || s.hold === 'I') &&
+        const svc = bestFireCol(s.board);
+        const svFire = svc.wr >= 4 && (t === 'I' || s.hold === 'I') &&
           (demoSvPhase === 2 || (demoSvPhase === 1 && h >= 14));
         if (svFire) {
           if (t === 'I') {
             demoStatFlash('警報の中でTETRIS!!', 2.0);
-            enqueuePlacement({ rot: 1, cx: 8.5 }, false);
+            enqueuePlacement({ rot: 1, cx: svc.c - 0.5 }, false);
             return;
           }
           if (!s.holdUsed) { demoQueue.push({ t: 'hold' }); return; }
@@ -724,15 +764,16 @@
 
     // ---- fire / stash (tetris & chain acts, healthy board) ----
     if (inActs && !demoRecovering && !stalled) {
-      const wr8 = wellRowsNAt(s.board, 8);
+      const fc = bestFireCol(s.board);
       const fire =
-        (demoAct === 'tetris' && ((wr >= 4) || (wr >= 3 && h >= 11) || (wr >= 2 && h >= 13))) ||
-        (demoAct === 'chain' && wr >= 4);
-      if (wellOpen && fire && (t === 'I' || s.hold === 'I')) {
+        (demoAct === 'tetris' && ((fc.wr >= 4) || (wr >= 3 && h >= 11) || (wr >= 2 && h >= 13))) ||
+        (demoAct === 'chain' && fc.wr >= 4);
+      const fireCx = fc.wr >= 4 ? fc.c - 0.5 : 8.5;
+      if ((fc.wr >= 4 || wellOpen) && fire && (t === 'I' || s.hold === 'I')) {
         if (t === 'I') {
-          demoStatFlash(s.b2b >= 1 ? (s.b2b + 1) + '連チャン発射!!' : '右端の縦穴にIミノ投下 → TETRIS!!', 2.2);
+          demoStatFlash(s.b2b >= 1 ? (s.b2b + 1) + '連チャン発射!!' : '縦穴にIミノ投下 → TETRIS!!', 2.2);
           demoSinceFire = 0; demoWrBest = 0; demoWrStuck = 0;
-          enqueuePlacement({ rot: 1, cx: 8.5 }, false);
+          enqueuePlacement({ rot: 1, cx: fireCx }, false);
           return;
         }
         if (!s.holdUsed) { demoQueue.push({ t: 'hold' }); return; }
@@ -834,7 +875,7 @@
       'btnStart', 'btnDemo', 'btnRetry', 'btnTitle2', 'tPause',
       'ovSettings', 'setList', 'btnSettings', 'btnSettings2', 'btnQuit',
       'ovMusic', 'musList', 'btnMusic', 'btnMusicBack', 'btnSettingsBack',
-      'rushBadge', 'rushVal']) {
+      'rushBadge', 'rushVal', 'ovHelp', 'btnHelp', 'btnHelpBack']) {
       dom[id] = document.getElementById(id);
     }
     try {
@@ -850,6 +891,7 @@
     initTouch();
     if (params.settings) setTimeout(openSettings, 50);   // dev/screenshot aid
     if (params.music) setTimeout(openJukebox, 50);
+    if (params.help) setTimeout(openHelp, 50);
     window.addEventListener('pointerdown', ensureTitleMusic);
     window.addEventListener('blur', () => { if (G.mode === 'playing') G.pause(true); });
     document.addEventListener('visibilitychange', () => {
@@ -866,6 +908,7 @@
     dom.ovOver.style.display = which === 'over' ? '' : 'none';
     if (dom.ovSettings) dom.ovSettings.style.display = which === 'settings' ? '' : 'none';
     if (dom.ovMusic) dom.ovMusic.style.display = which === 'music' ? '' : 'none';
+    if (dom.ovHelp) dom.ovHelp.style.display = which === 'help' ? '' : 'none';
     if (dom.tPause) dom.tPause.classList.toggle('on', !which && !demoAuto);
   }
 
@@ -1066,6 +1109,7 @@
     demoAct = 'tetris'; demoActP = 0; demoRecovering = false; demoRecoverN = 0;
     if (dom.demoBadge) dom.demoBadge.classList.remove('show');
     recordBroken = false; gradeIdx = -1; runAch.clear();
+    tetrisChain = 0; lastDiffTetris = false;
     rushT = 0; nearBestOn = false;
     if (dom.rushBadge) dom.rushBadge.classList.remove('show');
     if (dom.best) dom.best.classList.remove('near');
@@ -1089,8 +1133,20 @@
       Audio().startMusic(G.s.level);
       spawnPiece();
     } else {
-      // READY → GO round intro: full-screen cutins, detonation on GO,
-      // and the FIRST PIECE + music beat 1 both land on the GO impact
+      startIntro();
+    }
+    updateStats(true);
+    drawHold(); drawNext();
+  };
+
+  // READY → GO round intro: full-screen cutins, detonation on GO, and the
+  // FIRST PIECE + music beat 1 both land on the GO impact. Extracted so a
+  // pause during the intro can cancel and replay it cleanly.
+  let introActive = false, introInterrupted = false;
+  function startIntro() {
+    introActive = true;
+    areTimer = 1.65; pendingSpawn = true;
+    {
       Audio().startMusic(G.s.level, 1.69);   // hard-cuts the old context FIRST
       Audio().sfx.gameStart(1.65);           // …then the 溜め schedules cleanly
       cutin('READY', '準', 'purple');
@@ -1120,20 +1176,29 @@
       pendingSpawn = true;
       areTimer = 1.65;
     }
-    updateStats(true);
-    drawHold(); drawNext();
-  };
+  }
 
   G.pause = function (on) {
     if (on && G.mode === 'playing') {
       G.mode = 'paused'; showOverlay('pause'); Audio().setPaused(true);
       held = {}; activeDir = 0; soft = false; dasT = 0; arrT = 0;
+      if (introActive && pendingSpawn) {
+        // freeze mid-READY is messy — cancel the whole opener and replay it
+        // from zero on resume, perfectly resynced
+        FX().clearSchedules();
+        FX().launchOff();
+        Audio().stopMusic();
+        dom.cutin.className = '';
+        introInterrupted = true;
+      }
     } else if (!on && G.mode === 'paused') {
       G.mode = 'playing'; showOverlay(null); Audio().setPaused(false);
+      if (introInterrupted) { introInterrupted = false; startIntro(); }
     }
   };
 
   function spawnPiece(force) {
+    introActive = false;
     const C = Core();
     const ok = C.spawn(G.s, force);
     if (!ok) { gameOver(); return; }
@@ -1268,6 +1333,17 @@
     const ev = C.lock(G.s);
     lockTimer = 0; G.lockRatio = 0;
 
+    // consecutive-TETRIS chain (for honest 連チャン wording: a T-Spin keeps
+    // B2B alive but is not a "N連テトリス")
+    if (ev.lines === 4) {
+      tetrisChain = (ev.b2bBonus && lastDiffTetris) ? tetrisChain + 1 : 1;
+      lastDiffTetris = true;
+    } else if (ev.tspin !== 'none' && ev.lines > 0) {
+      lastDiffTetris = false;
+    } else if (ev.lines > 0) {
+      tetrisChain = 0; lastDiffTetris = false;
+    }
+
     // audio
     const chain = ev.b2bBonus ? ev.b2b : 0;
     if (ev.pc) Audio().sfx.pc();
@@ -1302,7 +1378,8 @@
     if (ev.pc) cutin('PERFECT CLEAR', '極', 'rainbow big');
     else if (ev.lines === 4 && chain >= 2) {
       // 連チャン display outranks the generic JACKPOT banner
-      cutin(chain + '連 TETRIS', chain >= 4 ? '神' : '連', 'gold big');
+      cutin(tetrisChain >= 2 ? tetrisChain + '連 TETRIS' : 'B2B TETRIS',
+        (tetrisChain >= 4 ? '神' : '連'), 'gold big');
     } else if (isJackpot) cutin('JACKPOT', '当', 'gold big');
     else if (ev.tspin === 'full' && ev.lines >= 2) {
       cutin('T-SPIN ' + ['', '', 'DOUBLE', 'TRIPLE'][ev.lines], '回', 'purple');
@@ -1361,7 +1438,8 @@
 
     if (G.s.over) { gameOver(); return; }
     pendingSpawn = true;
-    areTimer = ev.lines > 0 ? ARE_CLEAR : ARE;
+    const bigClear = ev.lines === 4 || (ev.tspin !== 'none' && ev.lines >= 2) || ev.pc || ev.golden;
+    areTimer = ev.lines > 0 ? (bigClear ? 0.7 : 0.4) : ARE;
 
     // fever mode: hot combo or B2B streak
     setFever(G.s.combo >= 4 || G.s.b2b >= 4);
@@ -1400,7 +1478,7 @@
     { id: 'photo', label: '低刺激モード(点滅を抑える)', type: 'onoff', def: 0 },
     { id: 'ghost', label: 'ゴーストピース(落下位置の表示)', type: 'onoff', def: 1 },
     { id: 'speed', label: '横移動の速さ', type: 'list', opts: ['ゆったり', '標準', 'キビキビ'], def: 1 },
-    { id: 'reset', label: '記録リセット(ベスト/実績)', type: 'action' },
+    { id: 'reset', label: '⚠ 記録の初期化(ベスト・実績が消えます)', type: 'action' },
   ];
   let setVals = {}, setSel = 0, settingsOpen = false, setReturn = 'title', resetArmed = false;
 
@@ -1429,13 +1507,13 @@
     if (d.type === 'pct') return (setVals[d.id] * 10) + '%';
     if (d.type === 'onoff') return setVals[d.id] ? 'ON' : 'OFF';
     if (d.type === 'list') return d.opts[setVals[d.id]] || d.opts[0];
-    return resetArmed ? 'もう一度で確定!' : '実行';
+    return resetArmed ? 'もう一度押すと消えます!' : '2回押しで実行';
   }
   function buildSettingsDom() {
     if (!dom.setList || dom.setList.childElementCount) return;
     SET_DEF.forEach((d, i) => {
       const row = document.createElement('div');
-      row.className = 'srow';
+      row.className = d.type === 'action' ? 'srow danger' : 'srow';
       row.innerHTML = '<span class="slabel">' + d.label + '</span>' +
         (d.type === 'action'
           ? '<span class="sctrl"><b class="sval" id="sv_' + d.id + '">実行</b></span>'
@@ -1493,6 +1571,19 @@
     settingsOpen = false;
     saveSettings();
     showOverlay(setReturn);
+  }
+
+  // ---------------- help (遊び方) ----------------
+  let helpOpen = false;
+  function openHelp() {
+    if (helpOpen || G.mode !== 'title') return;
+    helpOpen = true;
+    showOverlay('help');
+    Audio().resume(); Audio().sfx.ui();
+  }
+  function closeHelp() {
+    helpOpen = false;
+    showOverlay('title');
   }
 
   // ---------------- sound test (jukebox) ----------------
@@ -1586,8 +1677,18 @@
     if (dom.btnMusic) dom.btnMusic.addEventListener('click', (e) => {
       e.stopPropagation(); openJukebox();
     });
+    if (dom.btnHelp) dom.btnHelp.addEventListener('click', (e) => {
+      e.stopPropagation(); openHelp();
+    });
+    if (dom.btnHelpBack) dom.btnHelpBack.addEventListener('click', () => {
+      if (helpOpen) { Audio().sfx.ui(); closeHelp(); }
+    });
     if (dom.btnMusicBack) dom.btnMusicBack.addEventListener('click', () => {
-      if (musicOpen) { Audio().sfx.ui(); closeJukebox(); }
+      if (helpOpen) {
+      if (code === 'Escape' || code === 'KeyH') { Audio().sfx.ui(); closeHelp(); }
+      return;
+    }
+    if (musicOpen) { Audio().sfx.ui(); closeJukebox(); }
     });
     if (dom.btnSettingsBack) dom.btnSettingsBack.addEventListener('click', () => {
       if (settingsOpen) { Audio().sfx.ui(); closeSettings(); }
@@ -1598,7 +1699,8 @@
     if (dom.ovTitle) dom.ovTitle.addEventListener('click', (e) => {
       // whole title screen is the start button on touch (demo link excepted)
       if (!touchMode || G.mode !== 'title') return;
-      if (e.target.closest('#btnDemo') || e.target.closest('#btnSettings') || e.target.closest('#btnMusic')) return;
+      if (e.target.closest('#btnDemo') || e.target.closest('#btnSettings') ||
+        e.target.closest('#btnMusic') || e.target.closest('#btnHelp')) return;
       Audio().resume(); Audio().sfx.ui(); G.start();
     });
     if (dom.tPause) dom.tPause.addEventListener('click', () => {
@@ -1696,6 +1798,7 @@
     }
     if (code === 'KeyS' && (G.mode === 'title' || G.mode === 'paused')) { openSettings(); return; }
     if (code === 'KeyJ' && G.mode === 'title') { openJukebox(); return; }
+    if (code === 'KeyH' && G.mode === 'title') { openHelp(); return; }
     if (G.mode === 'title' && code !== 'Enter') ensureTitleMusic();
     if (G.mode === 'title' && code === 'KeyD') { G.startDemoShow(); return; }
     if (demoAuto && code !== 'KeyM' && code !== 'KeyF') {
@@ -1913,6 +2016,17 @@
           if (demoQueue.length && demoQueuePiece !== G.s.pieces) demoQueue.length = 0;
           if (!demoQueue.length) { demoQueuePiece = G.s.pieces; planDemoMove(); }
           else execDemoAction(demoQueue.shift());
+          // freeze-proofing: a planner that keeps deciding nothing lets the
+          // piece drift down and die — after ~6 empty ticks, just place well
+          if (!demoQueue.length) {
+            demoIdle++;
+            if (demoIdle > 5 && G.s.active) {
+              const r = demoBestFor(G.s.active.t, 'safe', null);
+              if (r.best) enqueuePlacement(r.best, false);
+              else demoQueue.push({ t: 'drop' });
+              demoIdle = 0;
+            }
+          } else demoIdle = 0;
         }
       }
     }
