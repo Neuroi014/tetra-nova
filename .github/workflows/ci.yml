@@ -1,7 +1,15 @@
 name: ci
 on:
   push:
+    branches: [main]
   pull_request:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
 jobs:
   smoke:
     runs-on: ubuntu-latest
@@ -14,3 +22,19 @@ jobs:
         id: chrome
       - name: smoke suite
         run: CHROME="${{ steps.chrome.outputs.chrome-path }}" bash tools/smoke.sh
+  deploy:
+    # publish to Pages only when the smoke suite is green on main
+    if: github.event_name == 'push'
+    needs: smoke
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - uses: actions/deploy-pages@v4
+        id: deployment
