@@ -16,18 +16,23 @@ node tools/demo_sim.js | tail -2
 
 CHROME="${CHROME:-/Applications/Google Chrome.app/Contents/MacOS/Google Chrome}"
 if [ -x "$CHROME" ] || command -v "$CHROME" >/dev/null 2>&1; then
+  # CI containers need --no-sandbox; --disable-dev-shm-usage avoids tiny /dev/shm
+  CFLAGS="--headless=new --no-sandbox --disable-gpu-sandbox --disable-dev-shm-usage --enable-unsafe-swiftshader"
+
   echo "== headless audio =="
-  T=$("$CHROME" --headless=new --disable-gpu-sandbox --enable-unsafe-swiftshader \
-    --dump-dom --virtual-time-budget=8000 "file://$PWD/index.html?audiotest" 2>/dev/null \
-    | grep -o '<title>[^<]*</title>')
+  T=$("$CHROME" $CFLAGS --dump-dom --virtual-time-budget=8000 \
+    "file://$PWD/index.html?audiotest" 2>&1 | grep -o '<title>[^<]*</title>' || true)
   if [ "$T" != "<title>audiotest-ok</title>" ]; then
-    echo "AUDIOTEST FAIL: $T"; exit 1
+    echo "AUDIOTEST FAIL: got '$T'"
+    "$CHROME" $CFLAGS --dump-dom --virtual-time-budget=8000 \
+      "file://$PWD/index.html?audiotest" 2>&1 | tail -5
+    exit 1
   fi
   echo "$T"
 
   echo "== headless render =="
   SHOT=$(mktemp -t tn_shot).png
-  "$CHROME" --headless=new --disable-gpu-sandbox --enable-unsafe-swiftshader \
+  "$CHROME" $CFLAGS \
     --screenshot="$SHOT" --window-size=1280,800 --virtual-time-budget=3000 \
     "file://$PWD/index.html?shot=15000&show=1&seed=5" 2>/dev/null
   SZ=$(stat -f%z "$SHOT" 2>/dev/null || stat -c%s "$SHOT")
