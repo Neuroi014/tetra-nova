@@ -10,7 +10,7 @@
 [![Dependencies](https://img.shields.io/badge/dependencies-0-orange.svg)](package.json)
 [![Tests](https://img.shields.io/badge/tests-42%20passing-brightgreen.svg)](test/core.test.js)
 
-![T-Spin Double の瞬間 — レーザースラッシュとブロック爆散](docs/hero-tspin.jpg)
+![READY→GO!! — 開幕の瞬間、グリッチと閃光が画面を切り裂く](docs/hero-go.jpg)
 
 ## 遊ぶ
 
