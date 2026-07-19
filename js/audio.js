@@ -485,6 +485,36 @@
       sparkle(0.04, 0.06, 3300, pan);
     },
     rotateFail() { tone({ type: 'sawtooth', f0: 120, f1: 85, dur: 0.09, vol: 0.17 }); },
+    goldenSpawn() {
+      // キラーン: an unmistakable "rare drop" gliss
+      const t = ctx.currentTime;
+      const seq = [88, 93, 100];
+      for (let i = 0; i < 3; i++) {
+        bell({ f0: mf(seq[i]), ratio: 2.002, index: 3, strike: 0.02, dur: 0.22,
+               vol: 0.12, t: t + i * 0.06, pan: -0.2 + i * 0.2, delay: true, verb: 0.25 });
+      }
+      sparkle(0.16, 0.12, 3600);
+      noiseHit({ type: 'highpass', f0: 7500, dur: 0.25, vol: 0.05, t, a: 0.03 });
+    },
+    goldenClear() {
+      duckMusicFor(0.7, 0.5);
+      jackpotBell(2);
+      coinShower(14, ctx.currentTime + 0.06);
+      bell({ f0: 1568, ratio: 2.0, index: 3.5, strike: 0.05, dur: 0.8, vol: 0.14,
+             t: ctx.currentTime, delay: true, verb: 0.3 });
+    },
+    rushStart() {
+      duckMusicFor(0.9, 0.45);
+      fanfare(ctx.currentTime + 0.03, 4);
+      jackpotBell(3);
+      crowdRoar(0.8);
+      coinShower(10, ctx.currentTime + 0.15);
+    },
+    rushEnd() {
+      const t = ctx.currentTime;
+      bell({ f0: mf(83), ratio: 2.0, index: 2.2, strike: 0.04, dur: 0.3, vol: 0.1, t });
+      bell({ f0: mf(76), ratio: 2.0, index: 2.2, strike: 0.04, dur: 0.4, vol: 0.09, t: t + 0.14, delay: true });
+    },
     hold() {
       const t = ctx.currentTime;
       noiseHit({ type: 'bandpass', f0: 2600, f1: 650, q: 1.6, dur: 0.1, vol: 0.15, t });  // tuck-away whoosh

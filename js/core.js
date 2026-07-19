@@ -159,7 +159,9 @@
     const t = forceType || s.queue.shift();
     refillQueue(s);
     const sp = SPAWN[t];
-    const a = { t, rot: 0, x: sp.x, y: sp.y, lastRot: false, kick: 0, lowestY: sp.y, resets: 0 };
+    // golden mino: rare variable-ratio jackpot (score x2 on its clears)
+    const a = { t, rot: 0, x: sp.x, y: sp.y, lastRot: false, kick: 0, lowestY: sp.y, resets: 0,
+      gold: !forceType && s.rng() < 0.011 };
     if (collides(s.board, cellsOf(t, 0, a.x, a.y))) {
       s.over = true; s.overReason = 'blockout';
       s.active = a;
@@ -224,9 +226,13 @@
   function swapHold(s) {
     if (s.holdUsed || s.over || !s.active) return false;
     const cur = s.active.t;
+    const curGold = !!s.active.gold;
     const held = s.hold;
+    const heldGold = !!s.holdGold;
     s.hold = cur;
-    if (held) spawn(s, held); else spawn(s);
+    s.holdGold = curGold;      // the golden shine survives a trip through hold
+    if (held) { spawn(s, held); if (s.active) s.active.gold = heldGold; }
+    else spawn(s);
     s.holdUsed = true;
     return true;
   }
@@ -326,6 +332,8 @@
     let pcPts = 0;
     if (pc) pcPts = (n === 4 && b2bBonus) ? 3200 : (SCORE_PC[n] || 0);
 
+    let golden = false;
+    if (a.gold && n > 0) { pts *= 2; golden = true; }   // GOLDEN payout
     const gained = (pts + comboPts + pcPts) * levelBefore;
     s.score += gained;
 
@@ -349,6 +357,7 @@
       b2bBonus,
       combo: s.combo,
       points: gained,
+      golden,
       pc,
       levelBefore,
       level: s.level,

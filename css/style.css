@@ -830,3 +830,42 @@ body.touch #tPause.on { display: flex; }
 }
 .srow .sarr { padding: 6px 12px; }   /* fat-finger friendly */
 }
+
+/* ---------------- RUSH TIME badge ---------------- */
+#rushBadge {
+  position: fixed;
+  top: 8.4%; left: 50%;
+  transform: translateX(-50%);
+  display: none;
+  font-family: 'Arial Black', Arial, sans-serif;
+  font-style: italic;
+  font-weight: 900;
+  font-size: 22px;
+  letter-spacing: 0.18em;
+  color: #ffe9a8;
+  text-shadow: 0 0 16px rgba(255, 190, 60, 0.95);
+  border: 1px solid rgba(255, 200, 80, 0.55);
+  border-radius: 999px;
+  padding: 5px 18px;
+  background: rgba(70, 45, 5, 0.55);
+  box-shadow: 0 0 26px rgba(255, 170, 40, 0.35);
+  animation: feverPulse 0.6s ease-in-out infinite;
+  z-index: 8;
+}
+#rushBadge.show { display: block; }
+#rushBadge span {
+  margin-left: 12px;
+  font-size: 15px;
+  letter-spacing: 0.1em;
+  color: #ffd75e;
+  font-variant-numeric: tabular-nums;
+}
+
+/* near-best: the BEST readout burns until the record falls */
+.bestval.near {
+  animation: nearPulse 0.7s ease-in-out infinite;
+}
+@keyframes nearPulse {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.9) drop-shadow(0 0 10px rgba(255, 160, 60, 0.9)); }
+}

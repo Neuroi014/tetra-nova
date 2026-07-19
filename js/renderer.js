@@ -485,11 +485,13 @@
           solidCount++;
         }
       }
-      // active piece
+      // active piece (golden minos burn bright gold with a shimmer)
       if (s.active && !s.over) {
         const a = s.active;
-        const c = Core.COLORS[Core.ID[a.t]].rgb;
-        const em = 1.0 + game.lockRatio * 1.5;
+        const gold = !!a.gold;
+        const c = gold ? [1, 0.82, 0.22] : Core.COLORS[Core.ID[a.t]].rgb;
+        let em = 1.0 + game.lockRatio * 1.5;
+        if (gold) em += 0.9 + 0.35 * Math.sin(time * 9);
         for (const cell of Core.cellsOf(a.t, a.rot, a.x, a.y)) {
           pushCube(bx(cell[0]), by(cell[1]), 0, 0.94, 0.94, 0.94, c[0], c[1], c[2], em, 1, true);
           solidCount++;

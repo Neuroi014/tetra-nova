@@ -66,6 +66,7 @@
   let demoStallPrev = false;
   let demoTsdPlan = null, demoTsdC = 4, demoSoftLand = false, demoQueuePiece = -1;
   let demoStatBase = '', demoStatT = 0;
+  let rushT = 0, nearBestOn = false;
   const demoClone = new Uint8Array(240);
   let gradeIdx = -1;
   const runAch = new Set(); let persistAch = new Set();
@@ -783,6 +784,9 @@
   // shared teardown: any screen → title (over music keeps looping if playing)
   function backToTitle() {
     document.body.classList.remove('record');
+    rushT = 0; nearBestOn = false;
+    if (dom.rushBadge) dom.rushBadge.classList.remove('show');
+    if (dom.best) dom.best.classList.remove('near');
     Audio().setPaused(false);
     setFever(false); setAlarm(false);
     Audio().setReach(0); Audio().setDanger(0);
@@ -829,7 +833,8 @@
       'grade', 'best', 'toasts', 'demoBadge', 'demoStat',
       'btnStart', 'btnDemo', 'btnRetry', 'btnTitle2', 'tPause',
       'ovSettings', 'setList', 'btnSettings', 'btnSettings2', 'btnQuit',
-      'ovMusic', 'musList', 'btnMusic', 'btnMusicBack', 'btnSettingsBack']) {
+      'ovMusic', 'musList', 'btnMusic', 'btnMusicBack', 'btnSettingsBack',
+      'rushBadge', 'rushVal']) {
       dom[id] = document.getElementById(id);
     }
     try {
@@ -1061,6 +1066,9 @@
     demoAct = 'tetris'; demoActP = 0; demoRecovering = false; demoRecoverN = 0;
     if (dom.demoBadge) dom.demoBadge.classList.remove('show');
     recordBroken = false; gradeIdx = -1; runAch.clear();
+    rushT = 0; nearBestOn = false;
+    if (dom.rushBadge) dom.rushBadge.classList.remove('show');
+    if (dom.best) dom.best.classList.remove('near');
     toastQueue = []; toastT = 0;
     if (dom.toasts) dom.toasts.innerHTML = '';
     Audio().setPaused(false);   // R from pause: restore music volume too
@@ -1131,6 +1139,11 @@
     if (!ok) { gameOver(); return; }
     const a = G.s.active;
     FX().onEvent({ kind: 'spawn', cells: C.cellsOf(a.t, a.rot, a.x, a.y), colorId: C.ID[a.t] });
+    if (a.gold) {
+      Audio().sfx.goldenSpawn();
+      FX().popup('GOLDEN MINO!!', { y: 17.6, size: 1.0, style: 'gold', life: 1.3, delay: 0.05 });
+      FX().doFlash(1, 0.85, 0.3, 0.12, 6);
+    }
     gravAcc = 0; lockTimer = 0; G.lockRatio = 0;
     applyCarriedInput();
     updateReach();
@@ -1296,6 +1309,14 @@
     } else if (ev.lines === 4) cutin('TETRIS', '轟', 'cyan');
     if (isJackpot || ev.pc) {
       justJackpot = true;
+      if (rushT <= 0) {
+        rushT = 20;
+        Audio().sfx.rushStart();
+        if (dom.rushBadge) dom.rushBadge.classList.add('show');
+        FX().schedule(0.6, () => FX().popup('RUSH TIME ×1.5', { y: 14.2, size: 1.3, style: 'gold', life: 1.6 }));
+      } else {
+        rushT = Math.min(30, rushT + 10);
+      }
       Audio().sfx.jackpot();
       if (chain < 2) FX().schedule(0.5, () => FX().popup('JACKPOT!!', { y: 17.4, size: 1.1, style: 'gold', life: 1.5 }));
       Pt().confetti(280);
@@ -1320,6 +1341,23 @@
     FX().onEvent({ kind: 'lock', ev });
     updateStats();
     checkAch(ev);
+    // GOLDEN payout (score already doubled in core)
+    if (ev.golden) {
+      Audio().sfx.goldenClear();
+      Pt().goldRain(160);
+      FX().popup('GOLD ×2!!', { y: 15.6, size: 1.5, style: 'gold', life: 1.7, delay: 0.15 });
+      FX().doFlash(1, 0.85, 0.3, 0.22, 5);
+    }
+    // RUSH TIME: multiplier window opened by a JACKPOT, extended by tetrises
+    if (rushT > 0 && ev.points > 0) {
+      const bonus = Math.round(ev.points * 0.5);
+      G.s.score += bonus;
+      FX().popup('+' + bonus.toLocaleString() + ' RUSH', { y: 8.2, size: 0.7, style: 'gold', life: 1.1, delay: 0.3, vy: 1.2 });
+      if (ev.lines === 4) {
+        rushT = Math.min(30, rushT + 10);
+        FX().popup('RUSH延長!!', { y: 16.8, size: 0.95, style: 'gold', life: 1.2, delay: 0.4 });
+      }
+    }
 
     if (G.s.over) { gameOver(); return; }
     pendingSpawn = true;
@@ -1937,6 +1975,15 @@
   // ---------------- HUD ----------------
   function updateHudFrame(dtReal) {
     if (!G.s) return;
+    if (rushT > 0 && G.mode === 'playing') {
+      rushT -= dtReal;
+      if (dom.rushVal) dom.rushVal.textContent = Math.max(0, rushT).toFixed(1);
+      if (rushT <= 0) {
+        rushT = 0;
+        if (dom.rushBadge) dom.rushBadge.classList.remove('show');
+        Audio().sfx.rushEnd();
+      }
+    }
     const target = G.s.score;
     if (displayScore !== target) {
       displayScore += (target - displayScore) * Math.min(1, dtReal * 9);
@@ -1950,6 +1997,13 @@
       }
     }
     if (G.mode === 'playing') {
+      if (!demoAuto && !recordBroken && !nearBestOn && bestScore > 8000 &&
+        G.s.score > bestScore * 0.85 && G.s.score <= bestScore) {
+        nearBestOn = true;
+        if (dom.best) dom.best.classList.add('near');
+        flashMsg('自己ベストまで あと' + Math.max(1, bestScore - G.s.score).toLocaleString());
+        Audio().sfx.reach(1);
+      }
       checkGrade();
       checkRecord();
       if (recordBroken && dom.best) dom.best.textContent = G.s.score.toLocaleString();
