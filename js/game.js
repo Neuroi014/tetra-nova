@@ -584,8 +584,9 @@
 
     // ---- act transitions (paused while digging out) ----
     if (!demoRecovering) {
-      if (demoAct === 'tetris' && (stats.tetrises >= 1 || demoActP > 30)) {
+      if (demoAct === 'tetris' && (stats.tetrises >= 1 || demoActP > 45)) {
         demoAct = 'chain'; demoActP = 0;
+        demoStatFlash(stats.tetrises >= 1 ? 'TETRIS達成 → 第2幕へ!' : 'テトリス不発…このまま第2幕へ', 2.2);
         demoStatus('第2幕:連チャン — B2Bを繋いでフィーバーへ');
       } else if (demoAct === 'chain' && (s.b2b >= 6 || demoActP > 90)) {
         if (s.b2b < 6 && !demoFever && demoRetries < 1) {
@@ -595,6 +596,7 @@
           demoAct = 'survive'; demoActP = 0; demoSvPhase = 0; demoWait = 1.0;
           demoNarrate('DEMO: 第3幕 — わざと積んで警報を鳴らします');
           demoStatus('第3幕:限界まで積む(危険演出ショー)');
+          demoStatFlash(demoFever ? 'フィーバー完遂 → 第3幕へ!' : '連チャン打ち止め…第3幕へ', 2.2);
         }
       }
     }
@@ -620,6 +622,7 @@
       const abort = () => {
         demoAct = 'tetris'; demoActP = 0; demoTsdPlan = null;
         demoStatus('第1幕:井戸を掘って TETRIS!');
+        demoStatFlash('この出目ではT-Spinを組めない…第1幕へ', 2.2);
       };
       if (demoActP > 22) abort();
       else if (templateComplete(s.board, demoTsdC)) {

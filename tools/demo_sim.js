@@ -569,7 +569,7 @@ function stepDirector(s, D) {
     }
     }
     // transitions
-    if (D.act === 'tetris' && (D.tetrises >= 1 || D.actP > 30)) { D.act = 'chain'; D.actP = 0; }
+    if (D.act === 'tetris' && (D.tetrises >= 1 || D.actP > 45)) { D.act = 'chain'; D.actP = 0; }
     else if (D.act === 'chain' && (s.b2b >= 6 || D.actP > 90)) {
       if (s.b2b < 6 && !D.feverSeen && D.retries < 1) {
         D.retries++; D.actP = 0;              // encore: keep hunting the fever
