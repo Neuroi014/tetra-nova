@@ -661,7 +661,11 @@
 
     // stalled well: a buried hole or cork jams the window — burn through it
     const stalled = inActs && demoWrStuck > 10 && wr < 4;
-    if (stalled && !demoStallPrev) demoStatFlash('盤面を修復中 — すぐ連チャンに戻る', 2.2);
+    if (stalled && !demoStallPrev) {
+      demoStatFlash(demoAct === 'chain'
+        ? '盤面を修復中 — すぐ連チャンに戻る'
+        : '盤面を修復中 — 仕切り直してTETRISを狙う', 2.2);
+    }
     demoStallPrev = stalled;
 
     let prof, finale = false;
