@@ -1153,6 +1153,17 @@
       FX().launchOn(1.65);   // roller-coaster pull: the frame accelerates outward
       FX().schedule(0.7, () => FX().doGlitch(0.25));
       FX().schedule(1.1, () => FX().doGlitch(0.35));
+      // READY の帯が消えた隙に GO カットインを不可視でラスタライズしておく
+      // (初表示の巨大文字+フィルタ描画が1フレーム落として音声より遅れるため)
+      FX().schedule(1.15, () => {
+        if (dom.cutin.className) return;   // READY がまだ出ているなら触らない
+        dom.cutinText.textContent = 'GO!!';
+        dom.cutinKanji.textContent = '始';
+        dom.cutin.className = 'warm rainbow mega';
+      });
+      FX().schedule(1.55, () => {
+        if (/\bwarm\b/.test(dom.cutin.className)) dom.cutin.className = '';
+      });
       FX().schedule(1.4, () => FX().doGlitch(0.5));
       FX().schedule(1.65, () => {
         FX().launchOff();

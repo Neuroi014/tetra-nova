@@ -136,6 +136,10 @@ body.danger .panel {
   z-index: 24;
 }
 #cutin.run { display: block; }
+/* warm: invisible pre-rasterization of the upcoming cutin (fonts, filters,
+   gradient-clip layers) so its first visible frame doesn't hitch */
+#cutin.warm { display: block; opacity: 0.001; }
+#cutin.warm * { animation-play-state: paused !important; animation-delay: -0.4s !important; }
 
 #cutin .band {
   position: absolute;
