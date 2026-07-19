@@ -62,18 +62,20 @@ html, body {
   font-weight: 700;
 }
 
-.stats { min-width: 168px; }
+.stats { width: 190px; }   /* FIXED width: growing numbers must not push the panel left */
 .stat { margin-bottom: 12px; }
 .stat:last-child { margin-bottom: 0; }
 .stat div {
-  font-size: 24px;
+  font-size: 20px;
+  white-space: nowrap;
+  overflow: hidden;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   color: #eaf4ff;
   text-shadow: 0 0 14px rgba(120, 190, 255, 0.75);
 }
 .stat div.big {
-  font-size: 30px;
+  font-size: 26px;
   background: linear-gradient(180deg, #ffffff, #9fd0ff 60%, #4d8dff);
   -webkit-background-clip: text;
   background-clip: text;
@@ -930,3 +932,5 @@ body.fxmin #cutinKanji { display: none; }
 body.fxmin #feverBadge { font-size: 20px; animation: none; }
 body.fxmin #rushBadge { animation: none; }
 body.fxmin .panel { box-shadow: none; }
+
+.stat div.bestval { font-size: 15px; }
