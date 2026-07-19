@@ -1,0 +1,12 @@
+{
+  "name": "tetra-nova",
+  "version": "1.0.0",
+  "description": "超・演出型スタッカー — guideline Tetris with maximal audiovisual excess. Zero dependencies, runs from file:// or any static host.",
+  "private": true,
+  "scripts": {
+    "test": "node test/core.test.js",
+    "sim": "node tools/demo_sim.js",
+    "smoke": "bash tools/smoke.sh"
+  },
+  "license": "MIT"
+}

@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="description" content="TETRA NOVA — 超・演出型スタッカー。ガイドライン準拠テトリス×過剰演出。依存ゼロ、ダブルクリックで起動。">
+<title>TETRA NOVA</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🟦</text></svg>">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<div id="hud">
+  <div id="leftCol">
+    <div class="panel">
+      <h3>HOLD</h3>
+      <canvas id="holdCanvas" width="150" height="104"></canvas>
+    </div>
+    <div class="panel stats">
+      <div class="stat"><h3>SCORE</h3><div id="score" class="big">0</div></div>
+      <div class="stat"><h3>LEVEL</h3><div id="level">1</div></div>
+      <div class="stat"><h3>LINES</h3><div id="lines">0</div></div>
+      <div class="stat aux"><h3>TIME</h3><div id="time">00:00</div></div>
+      <div class="stat aux"><h3>PPS</h3><div id="pps">0.00</div></div>
+      <div class="stat"><h3>GRADE</h3><div id="grade" class="gradeval">—</div></div>
+      <div class="stat aux"><h3>BEST</h3><div id="best" class="bestval">0</div></div>
+    </div>
+    <div id="b2bWrap" class="badge gold">B2B <span id="b2bVal">×2</span></div>
+    <div id="comboWrap" class="badge fire"><span id="comboVal">1</span> COMBO</div>
+  </div>
+  <div id="rightCol">
+    <div class="panel">
+      <h3>NEXT</h3>
+      <canvas id="nextCanvas" width="150" height="470"></canvas>
+    </div>
+  </div>
+</div>
+
+<div id="toasts"></div>
+<div id="msg"></div>
+
+<div id="cutin">
+  <div class="band"></div>
+  <div id="cutinKanji"></div>
+  <div id="cutinText"></div>
+</div>
+<div id="feverBadge">FEVER<span>×BONUS</span></div>
+<div id="reachBadge">REACH</div>
+<div id="demoBadge">DEMO PLAY<span>Q 終了 / R もう一回 / ESC ポーズ</span><div id="demoStat"></div></div>
+<div id="cbTop"></div>
+<div id="cbBot"></div>
+
+<div id="overlay" class="show title">
+  <div id="ovTitle">
+    <h1 class="logo">TETRA<span>NOVA</span></h1>
+    <p class="sub">超・演出型スタッカー — HYPER SENSORY STACKER</p>
+    <div class="controls">
+      <div><b>← →</b><span>移動</span></div>
+      <div><b>↓</b><span>ソフトドロップ</span></div>
+      <div><b>SPACE</b><span>ハードドロップ</span></div>
+      <div><b>↑ / X</b><span>右回転</span></div>
+      <div><b>Z</b><span>左回転</span></div>
+      <div><b>A</b><span>180°回転</span></div>
+      <div><b>C / SHIFT</b><span>ホールド</span></div>
+      <div><b>ESC / P</b><span>ポーズ</span></div>
+      <div><b>M</b><span>ミュート</span></div>
+      <div><b>R</b><span>リスタート</span></div>
+      <div><b>F</b><span>演出強度</span></div>
+      <div><b>D</b><span>演出デモ(自動)</span></div>
+      <div><b>S</b><span>設定</span></div>
+      <div><b>J</b><span>サウンドテスト</span></div>
+    </div>
+    <div class="controlsTouch">
+      <div><b>ドラッグ</b><span>移動</span></div>
+      <div><b>タップ 左 / 右</b><span>回転</span></div>
+      <div><b>下へフリック</b><span>ハードドロップ</span></div>
+      <div><b>下へゆっくり</b><span>ソフトドロップ</span></div>
+      <div><b>上へフリック</b><span>ホールド</span></div>
+    </div>
+    <p class="press" id="btnStart">PRESS ENTER</p>
+    <p class="pressSub" id="btnDemo">▶ 演出デモを見る</p>
+    <p class="pressSub" id="btnSettings">⚙ 設定 (S)</p>
+    <p class="pressSub" id="btnMusic">♪ サウンドテスト (J)</p>
+    <p class="notice">⚠ 光の点滅表現があります(F キーで演出を弱められます) · PC: キーボード / スマホ: タッチ操作</p>
+    <p class="credits">drums: MusicRadar SampleRadar (royalty-free) · BGM: Korobeiniki (public domain) · v1.0</p>
+  </div>
+  <div id="ovPause" style="display:none">
+    <h2>PAUSED</h2>
+    <p class="press">ENTER / ESC / P で再開 &nbsp;·&nbsp; R でリスタート &nbsp;·&nbsp; Q でタイトルへ</p>
+    <p class="pressSub obtn" id="btnQuit">タイトルへ戻る</p>
+    <p class="pressSub" id="btnSettings2">⚙ 設定 (S)</p>
+  </div>
+  <div id="ovMusic" style="display:none">
+    <h2>SOUND TEST</h2>
+    <div id="musList"></div>
+    <p class="press">↑↓ 選択 · ENTER で再生 · ESC / J で戻る</p>
+  </div>
+  <div id="ovSettings" style="display:none">
+    <h2>SETTINGS</h2>
+    <div id="setList"></div>
+    <p class="press">↑↓ 選択 · ←→ 変更 · ESC / S で閉じる</p>
+  </div>
+  <div id="ovOver" style="display:none">
+    <h2 class="go">GAME OVER</h2>
+    <div id="finalStats"></div>
+    <p class="press"><span class="obtn" id="btnRetry">ENTER でもう一度</span>&nbsp;·&nbsp;<span class="obtn" id="btnTitle2">ESC でタイトルへ</span></p>
+  </div>
+</div>
+
+<div id="tPause">❚❚</div>
+<div id="fpsWrap">FPS <span id="fps">--</span></div>
+<div id="errlog"></div>
+
+<script src="js/gl.js"></script>
+<script src="js/shaders.js"></script>
+<script src="js/core.js"></script>
+<script src="js/particles.js"></script>
+<script src="js/effects.js"></script>
+<script src="js/samples.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/renderer.js"></script>
+<script src="js/game.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
