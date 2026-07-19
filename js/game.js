@@ -576,7 +576,7 @@
         if (h <= 6 || (h <= 9 && demoHoles(s.board) <= 2) || demoRecP > 40) {
           demoRecovering = false; demoSinceFire = 0; demoWrBest = 0; demoWrStuck = 0;
           demoStatus(demoAct === 'chain' ? '第2幕:連チャン — B2Bを繋いでフィーバーへ'
-            : '第1幕:井戸を掘って TETRIS!');
+            : '第1幕:右端を1列空けて TETRIS!');
           demoStatFlash('生還!! 立て直し完了', 1.8);
         }
       }
@@ -609,7 +609,7 @@
         if (t !== 'T') { demoQueue.push({ t: 'hold' }); return; }
         if (demoAct === 'tspin') {
           demoAct = 'tetris'; demoActP = 0;
-          demoStatus('第1幕:井戸を掘って TETRIS!');
+          demoStatus('第1幕:右端を1列空けて TETRIS!');
         }
         demoStatFlash(fins[0].lines >= 2 ? 'T-SPIN DOUBLE 発射!!' : 'T-SPIN 発射!!', 2.4);
         enqueueSpinFinish(fins[0]);
@@ -621,8 +621,8 @@
     if (demoAct === 'tspin') {
       const abort = () => {
         demoAct = 'tetris'; demoActP = 0; demoTsdPlan = null;
-        demoStatus('第1幕:井戸を掘って TETRIS!');
-        demoStatFlash('この出目ではT-Spinを組めない…第1幕へ', 2.2);
+        demoStatus('第1幕:右端を1列空けて TETRIS!');
+        demoStatFlash('このミノ順ではT-Spinを組めない…第1幕へ', 2.2);
       };
       if (demoActP > 22) abort();
       else if (templateComplete(s.board, demoTsdC)) {
@@ -663,8 +663,8 @@
     const stalled = inActs && demoWrStuck > 10 && wr < 4;
     if (stalled && !demoStallPrev) {
       demoStatFlash(demoAct === 'chain'
-        ? '盤面を修復中 — すぐ連チャンに戻る'
-        : '盤面を修復中 — 仕切り直してTETRISを狙う', 2.2);
+        ? '盤面を整理中 — すぐ連チャンに戻る'
+        : '盤面を整理中 — 仕切り直してTETRISを狙う', 2.2);
     }
     demoStallPrev = stalled;
 
@@ -683,13 +683,13 @@
       if (demoSvPhase === 0 && h >= 17) {
         demoSvPhase = 1; demoSvT = demoActP; demoRecoverN++; demoWait = 1.6; // savor the sirens
         demoNarrate('DEMO: 警報発動 — この高度で粘ります');
-        demoStatus('⚠ 警報の中で粘る — B2Bテトリスで高度キープ');
+        demoStatus('⚠ 警報の中で粘る — テトリスで高さを調整');
         return;
       }
       if (demoSvPhase === 1 && demoActP - demoSvT > 24) {
         demoSvPhase = 2; demoSvT = demoActP;
         demoNarrate('DEMO: 生還開始 — 一気に掘ります');
-        demoStatus('生還ミッション — 井戸に叩き込んで脱出!');
+        demoStatus('脱出開始 — 一気に消して生還!');
       }
       if (demoSvPhase === 2 &&
         ((h <= 10 && demoHoles(s.board) <= 3) || h <= 8 || demoActP - demoSvT > 45)) {
@@ -729,7 +729,7 @@
         (demoAct === 'chain' && wr >= 4);
       if (wellOpen && fire && (t === 'I' || s.hold === 'I')) {
         if (t === 'I') {
-          demoStatFlash(s.b2b >= 1 ? (s.b2b + 1) + '連チャン発射!!' : '井戸にIミノ投下 → TETRIS!!', 2.2);
+          demoStatFlash(s.b2b >= 1 ? (s.b2b + 1) + '連チャン発射!!' : '右端の縦穴にIミノ投下 → TETRIS!!', 2.2);
           demoSinceFire = 0; demoWrBest = 0; demoWrStuck = 0;
           enqueuePlacement({ rot: 1, cx: 8.5 }, false);
           return;
@@ -816,7 +816,7 @@
     if (dom.demoBadge) dom.demoBadge.classList.add('show');
     if (dom.tPause) dom.tPause.classList.remove('on');
     demoNarrate('DEMO PLAY — 全演出ショーケース(ENTERで終了)');
-    demoStatus('第1幕:井戸を掘って TETRIS!');
+    demoStatus('第1幕:右端を1列空けて TETRIS!');
   };
 
   // ---------------- init ----------------
@@ -829,7 +829,7 @@
       'grade', 'best', 'toasts', 'demoBadge', 'demoStat',
       'btnStart', 'btnDemo', 'btnRetry', 'btnTitle2', 'tPause',
       'ovSettings', 'setList', 'btnSettings', 'btnSettings2', 'btnQuit',
-      'ovMusic', 'musList', 'btnMusic']) {
+      'ovMusic', 'musList', 'btnMusic', 'btnMusicBack', 'btnSettingsBack']) {
       dom[id] = document.getElementById(id);
     }
     try {
@@ -1358,10 +1358,10 @@
     { id: 'sv', label: '効果音量', type: 'pct', def: 10 },
     { id: 'voice', label: '実況ボイス', type: 'onoff', def: 1 },
     { id: 'fx', label: '演出強度', type: 'list', opts: ['MINIMAL', 'LOW', 'HIGH', 'ULTRA'], def: 3 },
-    { id: 'shake', label: '画面シェイク', type: 'pct', def: 10 },
+    { id: 'shake', label: '画面の揺れ', type: 'pct', def: 10 },
     { id: 'photo', label: '低刺激モード(点滅を抑える)', type: 'onoff', def: 0 },
-    { id: 'ghost', label: 'ゴーストピース', type: 'onoff', def: 1 },
-    { id: 'speed', label: '操作の速さ(DAS/ARR)', type: 'list', opts: ['ゆったり', '標準', 'キビキビ'], def: 1 },
+    { id: 'ghost', label: 'ゴーストピース(落下位置の表示)', type: 'onoff', def: 1 },
+    { id: 'speed', label: '横移動の速さ', type: 'list', opts: ['ゆったり', '標準', 'キビキビ'], def: 1 },
     { id: 'reset', label: '記録リセット(ベスト/実績)', type: 'action' },
   ];
   let setVals = {}, setSel = 0, settingsOpen = false, setReturn = 'title', resetArmed = false;
@@ -1459,12 +1459,12 @@
 
   // ---------------- sound test (jukebox) ----------------
   const TRACKS = [
-    { name: 'ドリフトフォンク(序盤)', hint: '4つ打ち・疎', play: A2 => { A2.startMusic(1, 0.55); } },
-    { name: 'ドリフトフォンク(フル編成)', hint: 'コーラス全部乗せ', play: A2 => { A2.startMusic(9, 0.55); } },
-    { name: 'バイレファンキ(FEVER)', hint: '転調ラダーは8小節ごと', play: A2 => { A2.startMusic(9, 0.55); A2.setFever(true); } },
-    { name: 'ハイパーフォンク(危険域)', hint: 'ゴーストキック+サイレン', play: A2 => { A2.startMusic(11, 0.55); A2.setDanger(1); } },
-    { name: '警報フル(危険+アラーム)', hint: 'ポリスヨイプ入り', play: A2 => { A2.startMusic(11, 0.55); A2.setDanger(1); A2.setAlarm(true); } },
-    { name: 'コンティニューループ', hint: 'タイトル/GAME OVER', play: A2 => { A2.startOverMusic(); } },
+    { name: 'タイトル曲(ループ)', hint: 'GAME OVER後にも流れる', play: A2 => { A2.startOverMusic(); } },
+    { name: 'ドリフトフォンク(序盤)', hint: 'シンプルな4つ打ち', play: A2 => { A2.startMusic(1, 0.55); } },
+    { name: 'ドリフトフォンク(フル編成)', hint: 'サビの全部乗せ', play: A2 => { A2.startMusic(9, 0.55); } },
+    { name: 'バイレファンキ(FEVER)', hint: '8小節ごとに転調', play: A2 => { A2.startMusic(9, 0.55); A2.setFever(true); } },
+    { name: 'ハイパーフォンク(危険域)', hint: 'キック連打+サイレン', play: A2 => { A2.startMusic(11, 0.55); A2.setDanger(1); } },
+    { name: '警報フル(危険+アラーム)', hint: 'パトカーのサイレン入り', play: A2 => { A2.startMusic(11, 0.55); A2.setDanger(1); A2.setAlarm(true); } },
   ];
   let musicOpen = false, musSel = 0, musPlaying = -1;
 
@@ -1504,8 +1504,8 @@
   function openJukebox() {
     if (musicOpen || G.mode !== 'title') return;
     musicOpen = true;
-    musSel = TRACKS.length - 1;        // the continue loop is what's playing now
-    musPlaying = TRACKS.length - 1;
+    musSel = 0;                        // the title loop is what's playing now
+    musPlaying = 0;
     buildJukeboxDom(); renderJukebox();
     showOverlay('music');
     Audio().resume(); Audio().sfx.ui();
@@ -1547,6 +1547,12 @@
     });
     if (dom.btnMusic) dom.btnMusic.addEventListener('click', (e) => {
       e.stopPropagation(); openJukebox();
+    });
+    if (dom.btnMusicBack) dom.btnMusicBack.addEventListener('click', () => {
+      if (musicOpen) { Audio().sfx.ui(); closeJukebox(); }
+    });
+    if (dom.btnSettingsBack) dom.btnSettingsBack.addEventListener('click', () => {
+      if (settingsOpen) { Audio().sfx.ui(); closeSettings(); }
     });
     if (dom.btnSettings2) dom.btnSettings2.addEventListener('click', (e) => {
       e.stopPropagation(); openSettings();
@@ -1701,7 +1707,7 @@
     if (code === 'KeyM') {
       Audio().resume();
       const m = Audio().toggleMute();
-      flashMsg(m ? 'MUTED' : 'SOUND ON');
+      flashMsg(m ? 'ミュート' : 'ミュート解除');
       try { localStorage.setItem('tn-mute', m ? '1' : '0'); } catch (err) { }
       return;
     }
