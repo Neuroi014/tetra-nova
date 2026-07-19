@@ -1462,9 +1462,9 @@
     { name: 'タイトル曲(ループ)', hint: 'GAME OVER後にも流れる', play: A2 => { A2.startOverMusic(); } },
     { name: 'ドリフトフォンク(序盤)', hint: 'シンプルな4つ打ち', play: A2 => { A2.startMusic(1, 0.55); } },
     { name: 'ドリフトフォンク(フル編成)', hint: 'サビの全部乗せ', play: A2 => { A2.startMusic(9, 0.55); } },
-    { name: 'バイレファンキ(FEVER)', hint: '8小節ごとに転調', play: A2 => { A2.startMusic(9, 0.55); A2.setFever(true); } },
-    { name: 'ハイパーフォンク(危険域)', hint: 'キック連打+サイレン', play: A2 => { A2.startMusic(11, 0.55); A2.setDanger(1); } },
-    { name: '警報フル(危険+アラーム)', hint: 'パトカーのサイレン入り', play: A2 => { A2.startMusic(11, 0.55); A2.setDanger(1); A2.setAlarm(true); } },
+    { name: 'バイレファンキ(FEVER)', hint: '8小節ごとに転調', play: A2 => { A2.startMusic(9, 0.55); A2.setFever(true); A2.warmGenre(); } },
+    { name: 'ハイパーフォンク(危険域)', hint: 'キック連打+サイレン', play: A2 => { A2.startMusic(11, 0.55); A2.setDanger(1); A2.warmGenre(); } },
+    { name: '警報フル(危険+アラーム)', hint: 'パトカーのサイレン入り', play: A2 => { A2.startMusic(11, 0.55); A2.setDanger(1); A2.setAlarm(true); A2.warmGenre(); } },
   ];
   let musicOpen = false, musSel = 0, musPlaying = -1;
 

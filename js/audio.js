@@ -855,6 +855,11 @@
   };
   const drops = [];
   A.setFever = function (on) { music.fever = on; };
+  // sound test: skip the in-game creep-in so a genre starts fully formed
+  A.warmGenre = function () {
+    music.genre = music.danger > 0.5 ? 'hyper' : (music.fever ? 'funk' : 'phonk4');
+    music.hyperBars = 4;
+  };
   // ALARM siren v3: a continuous police "yelp" — short rise-snap wail cycles
   // (~3 per second) from an LFO-driven voice. It starts the INSTANT the red
   // beacon visual turns on (not quantized), and runs through the crunch bus
