@@ -2005,7 +2005,8 @@
       }
       if (demoWait > 0) demoWait -= dt;
       else if (G.s.active && !pendingSpawn && !demoSoftLand) {
-        demoT += dt;
+        // SPACE 長押し: デモの指だけ 2 倍速（重力・演出は等速のまま）
+        demoT += held['Space'] ? dt * 2 : dt;
         // faster fingers as gravity rises or the stack closes in,
         // or the piece outruns the plan
         const hNow = Core().stackHeight(G.s);

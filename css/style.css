@@ -384,7 +384,13 @@ body.record .bestval {
   color: #ffe9a8 !important;
   -webkit-text-fill-color: #ffe9a8;
   text-shadow: 0 0 14px rgba(255, 190, 60, 1) !important;
-  animation: feverPulse 0.6s ease-in-out infinite;
+  animation: recordPulse 0.6s ease-in-out infinite;
+  transform-origin: left center;
+}
+/* feverPulse は中央配置バッジ用に translateX(-50%) を含むため流用しない */
+@keyframes recordPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.09); }
 }
 
 #toasts {
@@ -932,5 +938,3 @@ body.fxmin #cutinKanji { display: none; }
 body.fxmin #feverBadge { font-size: 20px; animation: none; }
 body.fxmin #rushBadge { animation: none; }
 body.fxmin .panel { box-shadow: none; }
-
-.stat div.bestval { font-size: 15px; }
