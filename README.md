@@ -13,6 +13,15 @@
 open -a "Google Chrome" index.html
 ```
 
+### GitHub Pages で公開する
+
+```
+gh repo create tetra-nova --public --source . --push
+# その後 GitHub → Settings → Pages → Branch: main / (root) を選択
+```
+
+数分後に `https://<ユーザー名>.github.io/tetra-nova/` で遊べます。
+
 ## 操作
 
 | キー | 動作 |
@@ -174,7 +183,7 @@ BGM は常時**4つ打ちドリフトフォンク**。コロブチカのメロ�
 - URL パラメータ: `?seed=123` 固定シード / `?demo=tetris|tspin|pc` 自動デモ /
   `?shot=1500&demo=tetris` 決定論スクリーンショットモード / `?show=1` 演出デモ起動 /
   `?audiotest` 音声スモークテスト / `?fx=0..3` 演出強度 /
-  `?mute=1` / `?fps` FPSメーター / `?settings` 設定画面を開いた状態で起動 /
+  `?mute=1` / `?fps` FPSメーター / `?settings` 設定画面 / `?music` サウンドテスト /
   `?diag` FBO 診断 / `?dbg=bg|scene|bright` 中間バッファ表示
 
 ## 演出デモ(アトラクトモード)
