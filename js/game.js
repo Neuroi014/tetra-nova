@@ -1684,11 +1684,7 @@
       if (helpOpen) { Audio().sfx.ui(); closeHelp(); }
     });
     if (dom.btnMusicBack) dom.btnMusicBack.addEventListener('click', () => {
-      if (helpOpen) {
-      if (code === 'Escape' || code === 'KeyH') { Audio().sfx.ui(); closeHelp(); }
-      return;
-    }
-    if (musicOpen) { Audio().sfx.ui(); closeJukebox(); }
+      if (musicOpen) { Audio().sfx.ui(); closeJukebox(); }
     });
     if (dom.btnSettingsBack) dom.btnSettingsBack.addEventListener('click', () => {
       if (settingsOpen) { Audio().sfx.ui(); closeSettings(); }
@@ -1781,6 +1777,10 @@
     if (PREVENT.includes(code)) e.preventDefault();
     held[code] = true;
     Audio().resume();
+    if (helpOpen) {
+      if (code === 'Escape' || code === 'KeyH') { Audio().sfx.ui(); closeHelp(); }
+      return;
+    }
     if (musicOpen) {
       if (code === 'Escape' || code === 'KeyJ') { Audio().sfx.ui(); closeJukebox(); }
       else if (code === 'ArrowUp') { musSel = (musSel + TRACKS.length - 1) % TRACKS.length; renderJukebox(); }

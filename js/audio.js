@@ -18,6 +18,23 @@
   A.voiceOn = true;
   let userVol = { m: 1, b: 1, s: 1 };
   const BGM_TRIM = 0.72;   // BGM rides under the SFX, not over them
+
+  // every scheduled one-shot is tracked so a screen transition can stop the
+  // lot DEAD — bus-gain cuts alone let already-scheduled tails play on
+  const liveNodes = [];
+  function track(node, until) {
+    liveNodes.push({ n: node, u: until });
+    if (liveNodes.length > 400) liveNodes.splice(0, 160);
+  }
+  function killAllScheduled() {
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    for (const e of liveNodes) {
+      if (e.u > now) { try { e.n.stop(now); } catch (err) { } }
+    }
+    liveNodes.length = 0;
+    if ('speechSynthesis' in window) { try { speechSynthesis.cancel(); } catch (e) { } }
+  }
   let musicVol = null, sfxVol = null, delayFb = null, delayWet = null;
 
   // ---------- bootstrap ----------
@@ -178,6 +195,7 @@
     }
     src.start(t, s.off);
     src.stop(stopAt);
+    track(src, stopAt);
     return true;
   }
   const rateFor = (midi, rootMeta, fallbackRoot) =>
@@ -244,6 +262,7 @@
       out.connect(vs); vs.connect(verbSend);
     }
     osc.start(t); osc.stop(t + o.dur + 0.05);
+    track(osc, t + o.dur + 0.05);
   }
 
   function noiseHit(o) {
@@ -275,6 +294,7 @@
       g.connect(vs); vs.connect(verbSend);
     }
     src.start(t); src.stop(t + o.dur + 0.05);
+    track(src, t + o.dur + 0.05);
   }
 
   function chordStab(midis, t, dur, vol, type, dest) {
@@ -329,6 +349,8 @@
     }
     car.start(t); car.stop(t + o.dur + 0.05);
     mod.start(t); mod.stop(t + o.dur + 0.05);
+    track(car, t + o.dur + 0.05);
+    track(mod, t + o.dur + 0.05);
   }
 
   // momentarily dip the music so a payoff SFX reads clearly
@@ -967,6 +989,7 @@
 
   function hardCutMusic() {
     if (!ctx || !musicOut) return;
+    killAllScheduled();   // ピタッ: scheduled one-shots die with the music
     const now = ctx.currentTime;
     // zero through the stale-note window (0.45s lookahead), then ramp fully
     // back BEFORE the next track's first note (all starts are >= +0.6s) —
