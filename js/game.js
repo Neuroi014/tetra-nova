@@ -1529,14 +1529,6 @@
     const touchLike = (window.matchMedia && matchMedia('(pointer: coarse)').matches) ||
       (navigator.maxTouchPoints || 0) > 0;
     if (setVals.voice == null && touchLike) setVals.voice = 0;
-    // one-time migration: settings saved BEFORE this fix carry voice:1 —
-    // switch those phones off once; re-enabling in settings sticks after
-    try {
-      if (touchLike && setVals.voice && !localStorage.getItem('tn-voicemig')) {
-        setVals.voice = 0;
-        localStorage.setItem('tn-voicemig', '1');
-      }
-    } catch (e) { }
     for (const d of SET_DEF) if (d.type !== 'action' && setVals[d.id] == null) setVals[d.id] = d.def;
     applySettings();
   }
