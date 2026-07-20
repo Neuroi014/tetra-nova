@@ -932,9 +932,12 @@
   // (browsers forbid audio before user input)
   let titleMusicOn = false, titleMusicPending = false;
   function ensureTitleMusic() {
-    if (titleMusicOn || titleMusicPending || G.mode !== 'title') return;
-    // don't latch until the context ACTUALLY runs — some browsers deny the
-    // pointerdown gesture and only grant audio on the tap's click
+    if (titleMusicOn || G.mode !== 'title') return;
+    // EVERY gesture context must retry the unlock: pointerdown may be denied
+    // while the same tap's click is granted — without this line the click
+    // did nothing and the music only woke on the SECOND tap
+    Audio().resume();
+    if (titleMusicPending) return;   // a poller is already waiting to start playback
     titleMusicPending = true;
     Audio().resumeThen(() => {
       titleMusicPending = false;
