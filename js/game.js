@@ -2077,6 +2077,9 @@
     });
 
     let sx = 0, sy = 0, st = 0, movedX = 0, axis = null, tracking = false;
+    // 長押し=高速落下: 300ms静止で発動(タップ判定280msより長い)、指が
+    // 動き出したら即キャンセルするのでスワイプの出だしには誤反応しない
+    let lpT = 0, longPressed = false;
     const cellPx = () => 2 * Math.min(innerHeight * 0.31, innerWidth * 0.40) / 10;
     window.addEventListener('pointerdown', (e) => {
       if (e.pointerType === 'mouse') return;
@@ -2085,18 +2088,27 @@
       if (G.mode !== 'playing' || demoAuto) return;
       tracking = true; axis = null; movedX = 0;
       sx = e.clientX; sy = e.clientY; st = performance.now();
+      longPressed = false;
+      clearTimeout(lpT);
+      lpT = setTimeout(() => {
+        if (tracking && !axis && G.mode === 'playing') { longPressed = true; soft = true; }
+      }, 300);
     }, { passive: true });
     window.addEventListener('pointermove', (e) => {
       if (!tracking || e.pointerType === 'mouse') return;
-      if (G.mode !== 'playing') { tracking = false; soft = false; return; }
+      if (G.mode !== 'playing') { tracking = false; soft = false; clearTimeout(lpT); return; }
       const dx = e.clientX - sx, dy = e.clientY - sy;
       const cell = cellPx();
+      // any real finger travel disarms the pending long-press
+      if (!axis && !longPressed &&
+        (Math.abs(dx) > cell * 0.35 || Math.abs(dy) > cell * 0.35)) clearTimeout(lpT);
       if (!axis) {
         if (Math.abs(dx) > cell * 0.55) axis = 'x';
         else if (dy > cell * 0.55) axis = 'y';
         else if (dy < -cell * 0.8) axis = 'up';
       }
       if (axis === 'x') {
+        if (longPressed) { longPressed = false; soft = false; }   // slid away → stop dropping
         const steps = Math.round(dx / cell);
         while (movedX < steps) { moveDir(1); movedX++; }
         while (movedX > steps) { moveDir(-1); movedX--; }
@@ -2108,6 +2120,7 @@
       if (!tracking || e.pointerType === 'mouse') return;
       tracking = false;
       soft = false;
+      clearTimeout(lpT); longPressed = false;
       if (G.mode !== 'playing' || demoAuto || !G.s || !G.s.active) return;
       const dx = e.clientX - sx, dy = e.clientY - sy;
       const dt = Math.max(1, performance.now() - st);
@@ -2117,7 +2130,9 @@
       if (!axis && dt < 280) rotate(e.clientX < innerWidth / 2 ? -1 : 1);
     };
     window.addEventListener('pointerup', endTouch, { passive: true });
-    window.addEventListener('pointercancel', () => { tracking = false; soft = false; }, { passive: true });
+    window.addEventListener('pointercancel', () => {
+      tracking = false; soft = false; clearTimeout(lpT); longPressed = false;
+    }, { passive: true });
   }
 
   // ---------------- input ----------------
