@@ -48,6 +48,17 @@
     if (ctx && ctx.state !== 'running') ctx.resume();  // incl. Safari 'interrupted'
   };
   A.running = function () { return !!(ctx && ctx.state === 'running'); };
+  // resume, then invoke cb once the context is actually running (some
+  // browsers only grant audio on tap RELEASE, and resume() is async) —
+  // gives up quietly after 2s so a denied gesture can be retried later
+  A.resumeThen = function (cb) {
+    A.resume();
+    if (A.running()) { cb(); return; }
+    const iv = setInterval(() => {
+      if (A.running()) { clearInterval(iv); cb(); }
+    }, 50);
+    setTimeout(() => clearInterval(iv), 2000);
+  };
 
   function buildCtx() {
     if (ctx) return;

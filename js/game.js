@@ -894,6 +894,7 @@
     if (params.music) setTimeout(openJukebox, 50);
     if (params.help) setTimeout(openHelp, 50);
     window.addEventListener('pointerdown', ensureTitleMusic);
+    window.addEventListener('click', ensureTitleMusic);   // browsers that only grant audio on release
     // best-effort autoplay: browsers normally demand a gesture first, but
     // when the policy allows it (e.g. returning visitors with high media
     // engagement), the title BGM starts the moment the page opens
@@ -929,12 +930,19 @@
 
   // title screen music: the continue loop, started on the first gesture
   // (browsers forbid audio before user input)
-  let titleMusicOn = false;
+  let titleMusicOn = false, titleMusicPending = false;
   function ensureTitleMusic() {
-    if (titleMusicOn || G.mode !== 'title') return;
-    Audio().resume();
-    Audio().startOverMusic();
-    titleMusicOn = true;
+    if (titleMusicOn || titleMusicPending || G.mode !== 'title') return;
+    // don't latch until the context ACTUALLY runs — some browsers deny the
+    // pointerdown gesture and only grant audio on the tap's click
+    titleMusicPending = true;
+    Audio().resumeThen(() => {
+      titleMusicPending = false;
+      if (titleMusicOn) return;
+      titleMusicOn = true;
+      if (G.mode === 'title') Audio().startOverMusic();
+    });
+    setTimeout(() => { titleMusicPending = false; }, 2100);   // denied → retry next gesture
   }
 
   // pachinko-style full-screen cut-in banner
@@ -1942,7 +1950,9 @@
     // overlay buttons work for mouse users too
     if (dom.btnDemo) dom.btnDemo.addEventListener('click', (e) => {
       e.stopPropagation();
-      if (G.mode === 'title') { Audio().resume(); G.startDemoShow(); }
+      if (G.mode !== 'title') return;
+      if (!titleTapArmed()) { ensureTitleMusic(); return; }
+      Audio().resume(); G.startDemoShow();
     });
     if (dom.btnStart) dom.btnStart.addEventListener('click', () => {
       if (G.mode !== 'title') return;
@@ -1960,13 +1970,19 @@
       if (demoAuto) exitDemoToTitle(true); else backToTitle();
     });
     if (dom.btnSettings) dom.btnSettings.addEventListener('click', (e) => {
-      e.stopPropagation(); openSettings();
+      e.stopPropagation();
+      if (G.mode === 'title' && !titleTapArmed()) { ensureTitleMusic(); return; }
+      openSettings();
     });
     if (dom.btnMusic) dom.btnMusic.addEventListener('click', (e) => {
-      e.stopPropagation(); openJukebox();
+      e.stopPropagation();
+      if (!titleTapArmed()) { ensureTitleMusic(); return; }
+      openJukebox();
     });
     if (dom.btnHelp) dom.btnHelp.addEventListener('click', (e) => {
-      e.stopPropagation(); openHelp();
+      e.stopPropagation();
+      if (!titleTapArmed()) { ensureTitleMusic(); return; }
+      openHelp();
     });
     if (dom.btnHelpBack) dom.btnHelpBack.addEventListener('click', () => {
       if (helpOpen) { Audio().sfx.ui(); closeHelp(); }
