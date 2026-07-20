@@ -757,7 +757,7 @@ body.touch .srow.kbonly { display: none; }      /* key config needs a keyboard *
   .panel { padding: 6px 9px; border-radius: 10px; }
   .panel h3, .stat h3 { font-size: 8px; letter-spacing: 0.2em; margin-bottom: 3px; }
   #holdCanvas { width: 52px; height: auto; }
-  #nextCanvas { width: 44px; height: 138px; object-fit: cover; object-position: top; }
+  #nextCanvas { width: 58px; height: 182px; object-fit: cover; object-position: top; }
   .stats { width: 96px; min-width: 0; }
   .stat { margin-bottom: 6px; }
   .stat div { font-size: 13px; }
@@ -786,8 +786,8 @@ body.touch .srow.kbonly { display: none; }      /* key config needs a keyboard *
   #ovTitle .credits { font-size: 8px; }
   /* HUD floats above the cinema bars — REACH must never hide HOLD/NEXT */
   #hud { z-index: 19; }
-  /* achievement toasts drop below the NEXT panel instead of on top of it */
-  #toasts { top: 200px; right: 8px; }
+  /* achievement toasts drop below the (enlarged) NEXT panel */
+  #toasts { top: 252px; right: 8px; }
   .toast { font-size: 11px; padding: 6px 10px; }
   /* pause button lives at the bottom-right corner, away from NEXT */
   #tPause {
