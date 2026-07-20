@@ -706,7 +706,7 @@ body.touch .controlsTouch {
 .controlsTouch span { color: #7d93b5; }
 #btnDemo {
   margin-top: 14px;
-  font-size: 13px;
+  font-size: 15px;
   letter-spacing: 0.15em;
   color: #8fb8de;
   cursor: pointer;
@@ -856,7 +856,21 @@ body.touch .srow.kbonly { display: none; }      /* key config needs a keyboard *
   user-select: none;
   white-space: nowrap;
 }
-.kslot.empty { color: #5d7396; font-weight: 600; }
+#keyList { width: min(520px, 94vw); }
+.kctrl { flex-wrap: wrap; justify-content: flex-end; }
+.kslot.add {
+  min-width: 34px;
+  color: #7fb2ff;
+  background: rgba(20, 40, 80, 0.25);
+  border-style: dashed;
+}
+.kintro {
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: #7d93b5;
+  padding: 4px 14px 10px;
+  text-align: left;
+}
 .kslot.sel {
   border-color: rgba(120, 200, 255, 0.8);
   box-shadow: 0 0 12px rgba(60, 160, 255, 0.35);
@@ -873,7 +887,7 @@ body.touch .srow.kbonly { display: none; }      /* key config needs a keyboard *
 }
 #btnSettings, #btnSettings2, #btnQuit, #btnRestart, #btnMusic, #btnMusicBack, #btnSettingsBack, #btnHelp, #btnHelpBack, #btnKeysBack {
   margin-top: 10px;
-  font-size: 13px;
+  font-size: 15px;
   letter-spacing: 0.15em;
   color: #8fb8de;
   cursor: pointer;

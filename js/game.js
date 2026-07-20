@@ -1605,11 +1605,13 @@
     { id: 'flip', label: '180°回転' },
     { id: 'hold', label: 'ホールド' },
   ];
+  // defaults = the original fixed mapping, in full (incl. both Shifts)
   const KEY_DEF = {
-    left: ['ArrowLeft', ''], right: ['ArrowRight', ''], soft: ['ArrowDown', ''],
-    hard: ['Space', ''], cw: ['ArrowUp', 'KeyX'], ccw: ['KeyZ', ''],
-    flip: ['KeyA', ''], hold: ['KeyC', 'ShiftLeft'],
+    left: ['ArrowLeft'], right: ['ArrowRight'], soft: ['ArrowDown'],
+    hard: ['Space'], cw: ['ArrowUp', 'KeyX'], ccw: ['KeyZ'],
+    flip: ['KeyA'], hold: ['KeyC', 'ShiftLeft', 'ShiftRight'],
   };
+  const KEY_MAX = 4;   // bindings per action
   const KEY_RESERVED = {
     Escape: 'ポーズ', Enter: '決定', KeyP: 'ポーズ', KeyQ: 'タイトルへ戻る',
     KeyR: 'リスタート', KeyM: 'ミュート', KeyF: '演出強度',
@@ -1646,33 +1648,33 @@
   function actHeld(a) { return keyBinds[a].some(c => c && held[c]); }
   function loadKeys() {
     let raw = {};
-    try { raw = JSON.parse(localStorage.getItem('tn-keys') || '{}') || {}; } catch (e) { }
+    // tn-keys2: the old tn-keys used fixed 2-slot arrays and could hold gaps
+    try { raw = JSON.parse(localStorage.getItem('tn-keys2') || '{}') || {}; } catch (e) { }
     keyBinds = {};
     for (const a of KEY_ACTIONS) {
-      const v = Array.isArray(raw[a.id]) ? raw[a.id] : [];
-      keyBinds[a.id] = [0, 1].map(i =>
-        (typeof v[i] === 'string' && !KEY_RESERVED[v[i]]) ? v[i] : (raw[a.id] ? '' : KEY_DEF[a.id][i]));
+      let v = Array.isArray(raw[a.id]) ? raw[a.id] : null;
+      if (v) v = [...new Set(v.filter(c => typeof c === 'string' && c && !KEY_RESERVED[c]))].slice(0, KEY_MAX);
+      keyBinds[a.id] = v || KEY_DEF[a.id].slice();
     }
     buildKeyMap();
   }
-  function saveKeys() { try { localStorage.setItem('tn-keys', JSON.stringify(keyBinds)); } catch (e) { } }
+  function saveKeys() { try { localStorage.setItem('tn-keys2', JSON.stringify(keyBinds)); } catch (e) { } }
 
   function keyRowCount() { return KEY_ACTIONS.length + 1; }   // +1 = default-restore row
+  function keyChipCount(id) {   // bound keys + the「+」chip while below the cap
+    const n = keyBinds[id].length;
+    return n < KEY_MAX ? n + 1 : n;
+  }
   function buildKeysDom() {
     if (!dom.keyList || dom.keyList.childElementCount) return;
-    KEY_ACTIONS.forEach((a, i) => {
+    const intro = document.createElement('p');
+    intro.className = 'kintro';
+    intro.textContent = '変えたい操作のキーを選んで、新しいキーを押してください。「+」を選ぶと同じ操作に別のキーを追加できます。';
+    dom.keyList.appendChild(intro);
+    KEY_ACTIONS.forEach((a) => {
       const row = document.createElement('div');
       row.className = 'srow';
-      row.innerHTML = '<span class="slabel">' + a.label + '</span>' +
-        '<span class="sctrl">' +
-        '<span class="kslot" data-slot="0"></span>' +
-        '<span class="kslot" data-slot="1"></span></span>';
-      row.addEventListener('click', (e) => {
-        const slot = e.target.closest('.kslot');
-        keySel = i; keySlot = slot ? parseInt(slot.dataset.slot, 10) : keySlot;
-        if (slot) { keyCapturing = true; Audio().sfx.ui(); }
-        renderKeys();
-      });
+      row.innerHTML = '<span class="slabel">' + a.label + '</span><span class="sctrl kctrl"></span>';
       dom.keyList.appendChild(row);
     });
     const rst = document.createElement('div');
@@ -1680,22 +1682,37 @@
     rst.innerHTML = '<span class="slabel">デフォルトに戻す</span><span class="sctrl"><b class="sval">実行</b></span>';
     rst.addEventListener('click', () => { keySel = KEY_ACTIONS.length; keysReset(); renderKeys(); });
     dom.keyList.appendChild(rst);
+    // chips are re-rendered per change, so clicks are delegated
+    dom.keyList.addEventListener('click', (e) => {
+      const chip = e.target.closest('.kslot');
+      if (!chip) return;
+      keySel = parseInt(chip.dataset.row, 10);
+      keySlot = parseInt(chip.dataset.slot, 10);
+      keyCapturing = true;
+      Audio().sfx.ui();
+      renderKeys();
+    });
   }
   function renderKeys() {
     KEY_ACTIONS.forEach((a, i) => {
-      const row = dom.keyList.children[i];
+      const row = dom.keyList.children[i + 1];   // children[0] = intro text
       if (!row) return;
+      const binds = keyBinds[a.id];
+      if (i === keySel) keySlot = Math.max(0, Math.min(keySlot, keyChipCount(a.id) - 1));
       row.classList.toggle('sel', i === keySel);
-      row.querySelectorAll('.kslot').forEach((el, s) => {
-        const code = keyBinds[a.id][s];
+      let html = '';
+      const chip = (s, label, add) => {
         const capHere = keyCapturing && i === keySel && s === keySlot;
-        el.textContent = capHere ? 'キー入力待ち…' : keyName(code);
-        el.classList.toggle('cap', capHere);
-        el.classList.toggle('sel', !capHere && i === keySel && s === keySlot);
-        el.classList.toggle('empty', !capHere && !code);
-      });
+        const selHere = !capHere && i === keySel && s === keySlot;
+        return '<span class="kslot' + (add ? ' add' : '') + (capHere ? ' cap' : '') +
+          (selHere ? ' sel' : '') + '" data-row="' + i + '" data-slot="' + s + '">' +
+          (capHere ? 'キー入力待ち…' : label) + '</span>';
+      };
+      binds.forEach((c, s) => { html += chip(s, keyName(c), false); });
+      if (binds.length < KEY_MAX) html += chip(binds.length, '+', true);
+      row.querySelector('.kctrl').innerHTML = html;
     });
-    const rst = dom.keyList.children[KEY_ACTIONS.length];
+    const rst = dom.keyList.children[KEY_ACTIONS.length + 1];
     if (rst) rst.classList.toggle('sel', keySel === KEY_ACTIONS.length);
   }
   function keysReset() {
@@ -1704,15 +1721,26 @@
     toast('キー設定をデフォルトに戻しました', false);
     Audio().sfx.ui();
   }
+  function keysRemoveSlot() {
+    const arr = keyBinds[KEY_ACTIONS[keySel].id];
+    if (keySlot < arr.length) {
+      arr.splice(keySlot, 1);
+      buildKeyMap(); saveKeys(); Audio().sfx.ui();
+    }
+    keyCapturing = false;
+    renderKeys();
+  }
   function keysAssign(code) {
     if (KEY_RESERVED[code]) {
       toast(keyName(code) + ' は「' + KEY_RESERVED[code] + '」用に固定されています', false);
       return;   // stay in capture mode
     }
     for (const a of KEY_ACTIONS) {   // a key can only mean one thing
-      keyBinds[a.id] = keyBinds[a.id].map(c => c === code ? '' : c);
+      keyBinds[a.id] = keyBinds[a.id].filter(c => c !== code);
     }
-    keyBinds[KEY_ACTIONS[keySel].id][keySlot] = code;
+    const arr = keyBinds[KEY_ACTIONS[keySel].id];
+    if (keySlot >= arr.length) { if (arr.length < KEY_MAX) arr.push(code); }
+    else arr[keySlot] = code;
     keyCapturing = false;
     buildKeyMap(); saveKeys(); renderKeys();
     Audio().sfx.ui();
@@ -1720,25 +1748,22 @@
   function keysKey(code) {
     if (keyCapturing) {
       if (code === 'Escape') { keyCapturing = false; renderKeys(); Audio().sfx.ui(); }
-      else if (code === 'Backspace' || code === 'Delete') {
-        keyBinds[KEY_ACTIONS[keySel].id][keySlot] = '';
-        keyCapturing = false;
-        buildKeyMap(); saveKeys(); renderKeys(); Audio().sfx.ui();
-      } else keysAssign(code);
+      else if (code === 'Backspace' || code === 'Delete') keysRemoveSlot();
+      else keysAssign(code);
       return;
     }
     if (code === 'Escape') { Audio().sfx.ui(); closeKeys(); }
-    else if (code === 'ArrowUp') { keySel = (keySel + keyRowCount() - 1) % keyRowCount(); renderKeys(); }
-    else if (code === 'ArrowDown') { keySel = (keySel + 1) % keyRowCount(); renderKeys(); }
-    else if (code === 'ArrowLeft' || code === 'ArrowRight') { keySlot = 1 - keySlot; renderKeys(); }
-    else if (code === 'Enter') {
+    else if (code === 'ArrowUp') { keySel = (keySel + keyRowCount() - 1) % keyRowCount(); keySlot = 0; renderKeys(); }
+    else if (code === 'ArrowDown') { keySel = (keySel + 1) % keyRowCount(); keySlot = 0; renderKeys(); }
+    else if (code === 'ArrowLeft') { keySlot = Math.max(0, keySlot - 1); renderKeys(); }
+    else if (code === 'ArrowRight') {
+      if (keySel < KEY_ACTIONS.length) keySlot = Math.min(keyChipCount(KEY_ACTIONS[keySel].id) - 1, keySlot + 1);
+      renderKeys();
+    } else if (code === 'Enter') {
       if (keySel === KEY_ACTIONS.length) { keysReset(); renderKeys(); }
       else { keyCapturing = true; renderKeys(); Audio().sfx.ui(); }
     } else if (code === 'Backspace' || code === 'Delete') {
-      if (keySel < KEY_ACTIONS.length) {
-        keyBinds[KEY_ACTIONS[keySel].id][keySlot] = '';
-        buildKeyMap(); saveKeys(); renderKeys(); Audio().sfx.ui();
-      }
+      if (keySel < KEY_ACTIONS.length) keysRemoveSlot();
     }
   }
   function openKeys() {
