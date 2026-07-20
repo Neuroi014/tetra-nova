@@ -10,6 +10,8 @@ html, body {
   font-family: 'Avenir Next', 'Helvetica Neue', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', Arial, sans-serif;
   color: #cfe6ff;
   user-select: none;
+  -webkit-user-select: none;      /* iOS Safari ignores the unprefixed form */
+  -webkit-touch-callout: none;    /* no long-press copy/lookup menu */
 }
 
 #gl {
