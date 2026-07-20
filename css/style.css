@@ -497,7 +497,7 @@ body.record .bestval {
 /* ---------------- toast message ---------------- */
 #msg {
   position: fixed;
-  top: 7%;
+  top: 15.5%;   /* below the FEVER/RUSH badge row — they used to overlap */
   left: 50%;
   transform: translateX(-50%);
   font-size: 20px;
@@ -584,7 +584,7 @@ body.record .bestval {
 }
 
 .press {
-  margin-top: 38px;
+  margin-top: 22px;
   font-size: 20px;
   font-weight: 800;
   letter-spacing: 0.42em;
@@ -719,7 +719,10 @@ body.touch .controlsTouch {
   position: fixed;
   top: calc(10px + env(safe-area-inset-top, 0px));
   right: calc(12px + env(safe-area-inset-right, 0px));
-  width: 42px; height: 42px;
+  width: 48px;
+  padding: 7px 0 5px;
+  flex-direction: column;
+  gap: 1px;
   align-items: center; justify-content: center;
   font-size: 15px;
   color: #9feaff;
@@ -730,6 +733,7 @@ body.touch .controlsTouch {
   cursor: pointer;
 }
 body.touch #tPause.on { display: flex; }
+#tPause span { font-size: 7px; font-weight: 800; letter-spacing: 0.22em; color: #7fb2d8; }
 body.touch #demoBadge span { display: none; }   /* Q/R/ESC hints mean nothing on touch */
 body.touch #holdPanel { pointer-events: auto; cursor: pointer; }   /* tap HOLD = hold */
 body.touch .srow.kbonly { display: none; }      /* key config needs a keyboard */
@@ -771,14 +775,14 @@ body.touch .srow.kbonly { display: none; }      /* key config needs a keyboard *
   /* achievement toasts drop below the NEXT panel instead of on top of it */
   #toasts { top: 200px; right: 8px; }
   .toast { font-size: 11px; padding: 6px 10px; }
-  /* pause button sits under the NEXT panel, not on it */
+  /* pause button lives at the bottom-right corner, away from NEXT */
   #tPause {
-    top: calc(182px + env(safe-area-inset-top, 0px));
-    right: calc(8px + env(safe-area-inset-right, 0px));
-    width: 40px; height: 40px;
+    top: auto;
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    right: calc(10px + env(safe-area-inset-right, 0px));
   }
-  /* small screens: overlays scroll instead of pushing buttons off-screen */
-  #overlay { overflow-y: auto; }
+  /* small screens: overlays scroll vertically as a last resort, never sideways */
+  #overlay { overflow-y: auto; overflow-x: hidden; }
   #overlay > div {
     margin: auto;
     max-width: 100%;
@@ -786,9 +790,32 @@ body.touch .srow.kbonly { display: none; }      /* key config needs a keyboard *
   }
 }
 
+/* short landscape viewports: menus become a 2-column grid and fit on one
+   screen like a real game options page, instead of a scrolling list */
+@media (max-height: 520px) {
+  #overlay h2 { margin: 4px 0 0; font-size: 20px; }
+  #overlay #setList, #overlay #keyList {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 16px;
+    width: min(720px, 96vw);
+    margin: 10px auto 6px;
+  }
+  #setList .srow, #keyList .srow { font-size: 12px; padding: 5px 10px; gap: 8px; }
+  #setList .srow .sval { min-width: 60px; }
+  #setList .srow .sarr { padding: 3px 7px; }
+  #setList .slabel { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kintro, .srow.danger, .srow.subrow { grid-column: 1 / -1; }
+  .srow.danger { margin-top: 4px; }
+  .kintro { padding: 2px 10px 6px; }
+  .press { margin-top: 10px; }
+  .pressMini { margin-top: 4px; }
+  #btnSettingsBack, #btnKeysBack, #btnMusicBack, #btnHelpBack { margin-top: 4px; }
+}
+
 /* ---------------- settings ---------------- */
 #setList, #musList, #keyList {
-  margin: 26px auto 18px;
+  margin: 26px auto 10px;
   width: min(430px, 92vw);
   text-align: left;
   background: rgba(6, 10, 28, 0.6);
@@ -864,6 +891,20 @@ body.touch .srow.kbonly { display: none; }      /* key config needs a keyboard *
   background: rgba(20, 40, 80, 0.25);
   border-style: dashed;
 }
+/* navigation row (opens a sub-screen) — visually distinct from value rows */
+.srow.subrow {
+  margin: 10px 0 4px;
+  border: 1px solid rgba(110, 170, 255, 0.35);
+  background: rgba(20, 50, 100, 0.18);
+}
+.srow.subrow .sval { color: #7fb2ff; }
+.srow.subrow.sel { border-color: rgba(120, 200, 255, 0.7); }
+.pressMini {
+  margin-top: 8px;
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  color: #62789c;
+}
 .kintro {
   font-size: 12.5px;
   line-height: 1.7;
@@ -931,6 +972,15 @@ body.touch .srow.kbonly { display: none; }      /* key config needs a keyboard *
   z-index: 8;
 }
 #rushBadge.show { display: block; }
+/* REACH/激アツ owns the spotlight — while it's up, RUSH shrinks and steps aside */
+#reachBadge.show ~ #rushBadge {
+  top: 19%;
+  font-size: 15px;
+  padding: 3px 13px;
+  animation: none;
+  opacity: 0.9;
+}
+#reachBadge.show ~ #rushBadge span { font-size: 12px; }
 #rushBadge span {
   margin-left: 12px;
   font-size: 15px;

@@ -1523,7 +1523,7 @@
     if (d.type === 'pct') return (setVals[d.id] * 10) + '%';
     if (d.type === 'onoff') return setVals[d.id] ? 'ON' : 'OFF';
     if (d.type === 'list') return d.opts[setVals[d.id]] || d.opts[0];
-    if (d.type === 'sub') return '開く ▶';
+    if (d.type === 'sub') return '開く ›';
     return resetArmed ? 'もう一度押すと消えます!' : '2回押しで実行';
   }
   function buildSettingsDom() {
@@ -1532,6 +1532,7 @@
       const row = document.createElement('div');
       row.className = d.type === 'action' ? 'srow danger' : 'srow';
       if (d.id === 'keys') row.classList.add('kbonly');   // pointless without a keyboard
+      if (d.type === 'sub') row.classList.add('subrow');  // navigation row, not a value row
       row.innerHTML = '<span class="slabel">' + d.label + '</span>' +
         (d.type === 'action' || d.type === 'sub'
           ? '<span class="sctrl"><b class="sval" id="sv_' + d.id + '">実行</b></span>'
@@ -1625,7 +1626,7 @@
     Quote: "'", Comma: ',', Period: '.', Slash: '/', IntlRo: '\\(ろ)', IntlYen: '¥',
   };
   let keyBinds = {}, keyMap = {};
-  let keysOpen = false, keySel = 0, keySlot = 0, keyCapturing = false;
+  let keysOpen = false, keySel = 0, keySlot = 0, keyCapturing = false, keyResetArmed = false;
 
   function keyName(code) {
     if (!code) return '—';
@@ -1648,17 +1649,18 @@
   function actHeld(a) { return keyBinds[a].some(c => c && held[c]); }
   function loadKeys() {
     let raw = {};
-    // tn-keys2: the old tn-keys used fixed 2-slot arrays and could hold gaps
-    try { raw = JSON.parse(localStorage.getItem('tn-keys2') || '{}') || {}; } catch (e) { }
+    // tn-keys3: earlier schema versions could store partial/gapped mappings
+    try { raw = JSON.parse(localStorage.getItem('tn-keys3') || '{}') || {}; } catch (e) { }
     keyBinds = {};
     for (const a of KEY_ACTIONS) {
       let v = Array.isArray(raw[a.id]) ? raw[a.id] : null;
       if (v) v = [...new Set(v.filter(c => typeof c === 'string' && c && !KEY_RESERVED[c]))].slice(0, KEY_MAX);
-      keyBinds[a.id] = v || KEY_DEF[a.id].slice();
+      // an action must never end up unbound — empty falls back to defaults
+      keyBinds[a.id] = (v && v.length) ? v : KEY_DEF[a.id].slice();
     }
     buildKeyMap();
   }
-  function saveKeys() { try { localStorage.setItem('tn-keys2', JSON.stringify(keyBinds)); } catch (e) { } }
+  function saveKeys() { try { localStorage.setItem('tn-keys3', JSON.stringify(keyBinds)); } catch (e) { } }
 
   function keyRowCount() { return KEY_ACTIONS.length + 1; }   // +1 = default-restore row
   function keyChipCount(id) {   // bound keys + the「+」chip while below the cap
@@ -1669,7 +1671,9 @@
     if (!dom.keyList || dom.keyList.childElementCount) return;
     const intro = document.createElement('p');
     intro.className = 'kintro';
-    intro.textContent = '変えたい操作のキーを選んで、新しいキーを押してください。「+」を選ぶと同じ操作に別のキーを追加できます。';
+    intro.textContent = '変えたい操作のキーをクリック(または ENTER で決定)すると「キー入力待ち」になり、' +
+      '次に押したキーがそのまま割り当てられます。「+」で同じ操作に別のキーを追加、' +
+      'BackSpace で選んでいる割り当てを削除できます。';
     dom.keyList.appendChild(intro);
     KEY_ACTIONS.forEach((a) => {
       const row = document.createElement('div');
@@ -1678,9 +1682,9 @@
       dom.keyList.appendChild(row);
     });
     const rst = document.createElement('div');
-    rst.className = 'srow';
-    rst.innerHTML = '<span class="slabel">デフォルトに戻す</span><span class="sctrl"><b class="sval">実行</b></span>';
-    rst.addEventListener('click', () => { keySel = KEY_ACTIONS.length; keysReset(); renderKeys(); });
+    rst.className = 'srow danger';
+    rst.innerHTML = '<span class="slabel">⚠ キー設定の初期化(デフォルトに戻す)</span><span class="sctrl"><b class="sval" id="kv_reset"></b></span>';
+    rst.addEventListener('click', () => { keySel = KEY_ACTIONS.length; keysResetPress(); renderKeys(); });
     dom.keyList.appendChild(rst);
     // chips are re-rendered per change, so clicks are delegated
     dom.keyList.addEventListener('click', (e) => {
@@ -1714,8 +1718,12 @@
     });
     const rst = dom.keyList.children[KEY_ACTIONS.length + 1];
     if (rst) rst.classList.toggle('sel', keySel === KEY_ACTIONS.length);
+    const rv = document.getElementById('kv_reset');
+    if (rv) rv.textContent = keyResetArmed ? 'もう一度押すと戻ります!' : '2回押しで実行';
   }
-  function keysReset() {
+  function keysResetPress() {
+    if (!keyResetArmed) { keyResetArmed = true; Audio().sfx.ui(); return; }
+    keyResetArmed = false;
     for (const a of KEY_ACTIONS) keyBinds[a.id] = KEY_DEF[a.id].slice();
     buildKeyMap(); saveKeys();
     toast('キー設定をデフォルトに戻しました', false);
@@ -1753,21 +1761,21 @@
       return;
     }
     if (code === 'Escape') { Audio().sfx.ui(); closeKeys(); }
-    else if (code === 'ArrowUp') { keySel = (keySel + keyRowCount() - 1) % keyRowCount(); keySlot = 0; renderKeys(); }
-    else if (code === 'ArrowDown') { keySel = (keySel + 1) % keyRowCount(); keySlot = 0; renderKeys(); }
+    else if (code === 'ArrowUp') { keySel = (keySel + keyRowCount() - 1) % keyRowCount(); keySlot = 0; keyResetArmed = false; renderKeys(); }
+    else if (code === 'ArrowDown') { keySel = (keySel + 1) % keyRowCount(); keySlot = 0; keyResetArmed = false; renderKeys(); }
     else if (code === 'ArrowLeft') { keySlot = Math.max(0, keySlot - 1); renderKeys(); }
     else if (code === 'ArrowRight') {
       if (keySel < KEY_ACTIONS.length) keySlot = Math.min(keyChipCount(KEY_ACTIONS[keySel].id) - 1, keySlot + 1);
       renderKeys();
     } else if (code === 'Enter') {
-      if (keySel === KEY_ACTIONS.length) { keysReset(); renderKeys(); }
+      if (keySel === KEY_ACTIONS.length) { keysResetPress(); renderKeys(); }
       else { keyCapturing = true; renderKeys(); Audio().sfx.ui(); }
     } else if (code === 'Backspace' || code === 'Delete') {
       if (keySel < KEY_ACTIONS.length) keysRemoveSlot();
     }
   }
   function openKeys() {
-    keysOpen = true; keyCapturing = false; keySel = 0; keySlot = 0;
+    keysOpen = true; keyCapturing = false; keySel = 0; keySlot = 0; keyResetArmed = false;
     buildKeysDom(); renderKeys();
     showOverlay('keys');
     Audio().sfx.ui();
@@ -1948,11 +1956,11 @@
     if (pausePress) pausePress.textContent = 'タップで再開';
     const notice = dom.ovTitle && dom.ovTitle.querySelector('.notice');
     if (notice) notice.textContent = '⚠ 光の点滅表現があります(設定の「演出強度」で弱められます)';
-    const helpPress = dom.ovHelp && dom.ovHelp.querySelector('.press');
+    const helpPress = dom.ovHelp && dom.ovHelp.querySelector('.pressMini');
     if (helpPress) helpPress.style.display = 'none';
-    const musicPress = dom.ovMusic && dom.ovMusic.querySelector('.press');
+    const musicPress = dom.ovMusic && dom.ovMusic.querySelector('.pressMini');
     if (musicPress) musicPress.textContent = 'タップで再生';
-    const setPress = dom.ovSettings && dom.ovSettings.querySelector('.press');
+    const setPress = dom.ovSettings && dom.ovSettings.querySelector('.pressMini');
     if (setPress) setPress.textContent = 'タップで変更';
     const helpBody = document.getElementById('helpBody');
     if (helpBody) {
