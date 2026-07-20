@@ -1932,6 +1932,10 @@
   // Gestures (axis-locked per touch): drag = move, slow drag down = soft
   // drop, fast down flick = hard drop, up flick = hold, tap L/R = rotate.
   let touchMode = false;
+  // 携帯の1タップ目は「音を起こすだけ」— タップの瞬間にBGMが未再生なら
+  // そのタップでゲームは始めない(自動再生が許可済みの環境では1タップ目で開始)
+  let musicOnAtDown = true;
+  function titleTapArmed() { return !touchMode || musicOnAtDown; }
   function initTouch() {
     touchMode = (window.matchMedia && matchMedia('(pointer: coarse)').matches) ||
       (navigator.maxTouchPoints || 0) > 0 || !!(G.params && G.params.touch);
@@ -1941,7 +1945,9 @@
       if (G.mode === 'title') { Audio().resume(); G.startDemoShow(); }
     });
     if (dom.btnStart) dom.btnStart.addEventListener('click', () => {
-      if (G.mode === 'title') { Audio().resume(); Audio().sfx.ui(); G.start(); }
+      if (G.mode !== 'title') return;
+      if (!titleTapArmed()) { ensureTitleMusic(); return; }
+      Audio().resume(); Audio().sfx.ui(); G.start();
     });
     if (dom.btnRetry) dom.btnRetry.addEventListener('click', () => {
       if (G.mode !== 'over') return;
@@ -1977,11 +1983,17 @@
     if (dom.btnSettings2) dom.btnSettings2.addEventListener('click', (e) => {
       e.stopPropagation(); openSettings();
     });
+    if (dom.ovTitle) dom.ovTitle.addEventListener('pointerdown', () => {
+      // record BEFORE the window-level pointerdown starts the music:
+      // ovTitle's bubble listener runs first on the same gesture
+      musicOnAtDown = titleMusicOn;
+    });
     if (dom.ovTitle) dom.ovTitle.addEventListener('click', (e) => {
       // whole title screen is the start button on touch (demo link excepted)
       if (!touchMode || G.mode !== 'title') return;
       if (e.target.closest('#btnDemo') || e.target.closest('#btnSettings') ||
         e.target.closest('#btnMusic') || e.target.closest('#btnHelp')) return;
+      if (!titleTapArmed()) { ensureTitleMusic(); return; }   // 1st tap = wake audio only
       Audio().resume(); Audio().sfx.ui(); G.start();
     });
     if (dom.tPause) dom.tPause.addEventListener('click', () => {
