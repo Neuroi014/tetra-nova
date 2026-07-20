@@ -730,9 +730,12 @@ body.touch .controlsTouch {
   cursor: pointer;
 }
 body.touch #tPause.on { display: flex; }
+body.touch #demoBadge span { display: none; }   /* Q/R/ESC hints mean nothing on touch */
+body.touch #holdPanel { pointer-events: auto; cursor: pointer; }   /* tap HOLD = hold */
+body.touch .srow.kbonly { display: none; }      /* key config needs a keyboard */
 
-/* ---------------- narrow / portrait phones ---------------- */
-@media (max-width: 720px) {
+/* ---------------- compact layouts: portrait phones AND short landscapes ---------------- */
+@media (max-width: 720px), (max-height: 520px) {
   #leftCol {
     right: auto; left: calc(6px + env(safe-area-inset-left, 0px));
     top: 6px; transform: none;
@@ -746,26 +749,45 @@ body.touch #tPause.on { display: flex; }
   .panel h3, .stat h3 { font-size: 8px; letter-spacing: 0.2em; margin-bottom: 3px; }
   #holdCanvas { width: 52px; height: auto; }
   #nextCanvas { width: 44px; height: 138px; object-fit: cover; object-position: top; }
-  .stats { min-width: 0; }
+  .stats { width: 96px; min-width: 0; }
   .stat { margin-bottom: 6px; }
   .stat div { font-size: 13px; }
   .stat div.big { font-size: 15px; }
+  .stat div.bestval { font-size: 11px; }
   #feverBadge { font-size: 22px; }
   #reachBadge { font-size: 17px; }
   #demoBadge { bottom: 2.2%; font-size: 11px; letter-spacing: 0.15em; padding: 6px 12px; }
   #demoBadge span { display: none; }
   #demoStat { font-size: 10px; }
-  #ovTitle .logo { font-size: 15vw; }
+  #ovTitle .logo { font-size: min(15vw, 16vh); }
   .controls { grid-template-columns: repeat(2, minmax(0, auto)); gap: 6px 16px; font-size: 12px; margin-top: 20px; }
   .stat.aux { display: none; }
   #msg { font-size: 13px; }
   #finalStats { min-width: 0; width: 86vw; padding: 12px 16px; }
   #ovTitle .notice { font-size: 9px; }
   #ovTitle .credits { font-size: 8px; }
+  /* HUD floats above the cinema bars — REACH must never hide HOLD/NEXT */
+  #hud { z-index: 19; }
+  /* achievement toasts drop below the NEXT panel instead of on top of it */
+  #toasts { top: 200px; right: 8px; }
+  .toast { font-size: 11px; padding: 6px 10px; }
+  /* pause button sits under the NEXT panel, not on it */
+  #tPause {
+    top: calc(182px + env(safe-area-inset-top, 0px));
+    right: calc(8px + env(safe-area-inset-right, 0px));
+    width: 40px; height: 40px;
+  }
+  /* small screens: overlays scroll instead of pushing buttons off-screen */
+  #overlay { overflow-y: auto; }
+  #overlay > div {
+    margin: auto;
+    max-width: 100%;
+    padding: 14px 0 calc(20px + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 /* ---------------- settings ---------------- */
-#setList, #musList {
+#setList, #musList, #keyList {
   margin: 26px auto 18px;
   width: min(430px, 92vw);
   text-align: left;
@@ -820,7 +842,36 @@ body.touch #tPause.on { display: flex; }
   user-select: none;
 }
 .srow .sarr:active { background: rgba(90, 180, 255, 0.25); }
-#btnSettings, #btnSettings2, #btnQuit, #btnMusic, #btnMusicBack, #btnSettingsBack, #btnHelp, #btnHelpBack {
+.kslot {
+  min-width: 88px;
+  padding: 4px 10px;
+  text-align: center;
+  font-weight: 800;
+  font-size: 13px;
+  color: #ffe9a8;
+  background: rgba(20, 40, 80, 0.45);
+  border: 1px solid rgba(110, 170, 255, 0.25);
+  border-radius: 8px;
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+.kslot.empty { color: #5d7396; font-weight: 600; }
+.kslot.sel {
+  border-color: rgba(120, 200, 255, 0.8);
+  box-shadow: 0 0 12px rgba(60, 160, 255, 0.35);
+  color: #eaf5ff;
+}
+.kslot.cap {
+  border-color: rgba(255, 210, 90, 0.9);
+  color: #ffd95e;
+  animation: kcap 0.8s ease-in-out infinite;
+}
+@keyframes kcap {
+  0%, 100% { box-shadow: 0 0 6px rgba(255, 200, 60, 0.3); }
+  50% { box-shadow: 0 0 18px rgba(255, 200, 60, 0.75); }
+}
+#btnSettings, #btnSettings2, #btnQuit, #btnRestart, #btnMusic, #btnMusicBack, #btnSettingsBack, #btnHelp, #btnHelpBack, #btnKeysBack {
   margin-top: 10px;
   font-size: 13px;
   letter-spacing: 0.15em;

@@ -859,7 +859,7 @@
     demoSinceFire = 0; demoWrBest = 0; demoWrStuck = 0; demoFever = false; demoLastP = -1;
     demoWait = 2.9;   // let the READY→GO intro land first
     if (dom.demoBadge) dom.demoBadge.classList.add('show');
-    if (dom.tPause) dom.tPause.classList.remove('on');
+    if (dom.tPause) dom.tPause.classList.add('on');   // phones need a pause control in the demo too
     demoNarrate('DEMO PLAY — 全演出ショーケース(ENTERで終了)');
     demoStatus('序幕:T-SPIN DOUBLE を仕込む');
   };
@@ -875,7 +875,8 @@
       'btnStart', 'btnDemo', 'btnRetry', 'btnTitle2', 'tPause',
       'ovSettings', 'setList', 'btnSettings', 'btnSettings2', 'btnQuit', 'btnRestart',
       'ovMusic', 'musList', 'btnMusic', 'btnMusicBack', 'btnSettingsBack',
-      'rushBadge', 'rushVal', 'ovHelp', 'btnHelp', 'btnHelpBack']) {
+      'rushBadge', 'rushVal', 'ovHelp', 'btnHelp', 'btnHelpBack',
+      'ovKeys', 'keyList', 'btnKeysBack']) {
       dom[id] = document.getElementById(id);
     }
     try {
@@ -884,12 +885,14 @@
       if (localStorage.getItem('tn-mute') === '1') Audio().setMuted(true);
     } catch (e) { }
     loadSettings();
+    loadKeys();
     if (dom.best) dom.best.textContent = bestScore.toLocaleString();
     if (params.fx != null) { fxLevel = params.fx | 0; FX().setIntensity(fxLevel); }
     window.addEventListener('keydown', onKeyDown, { passive: false });
     window.addEventListener('keyup', onKeyUp);
     initTouch();
     if (params.settings) setTimeout(openSettings, 50);   // dev/screenshot aid
+    if (params.keys) setTimeout(() => { openSettings(); openKeys(); }, 50);
     if (params.music) setTimeout(openJukebox, 50);
     if (params.help) setTimeout(openHelp, 50);
     window.addEventListener('pointerdown', ensureTitleMusic);
@@ -909,7 +912,8 @@
     if (dom.ovSettings) dom.ovSettings.style.display = which === 'settings' ? '' : 'none';
     if (dom.ovMusic) dom.ovMusic.style.display = which === 'music' ? '' : 'none';
     if (dom.ovHelp) dom.ovHelp.style.display = which === 'help' ? '' : 'none';
-    if (dom.tPause) dom.tPause.classList.toggle('on', !which && !demoAuto);
+    if (dom.ovKeys) dom.ovKeys.style.display = which === 'keys' ? '' : 'none';
+    if (dom.tPause) dom.tPause.classList.toggle('on', !which);
   }
 
   function flashMsg(text) {
@@ -1231,16 +1235,16 @@
   // READY→GO opener and same-direction placement streams feel seamless.
   function applyCarriedInput() {
     if (demoAuto || !G.s || !G.s.active) return;
-    const l = held.ArrowLeft, r = held.ArrowRight;
+    const l = actHeld('left'), r = actHeld('right');
     if (l && !r) activeDir = -1;
     else if (r && !l) activeDir = 1;
     else if (!l && !r) activeDir = 0;
     if (activeDir !== 0) { dasT = DAS; arrT = 0; moveDir(activeDir); }
-    soft = !!held.ArrowDown;
-    if (held.ArrowUp || held.KeyX) rotate(1);
-    else if (held.KeyZ) rotate(-1);
-    else if (held.KeyA) rotate(2);
-    if (held.KeyC || held.ShiftLeft || held.ShiftRight) holdPiece();
+    soft = actHeld('soft');
+    if (actHeld('cw')) rotate(1);
+    else if (actHeld('ccw')) rotate(-1);
+    else if (actHeld('flip')) rotate(2);
+    if (actHeld('hold')) holdPiece();
   }
 
   function gameOver() {
@@ -1489,6 +1493,7 @@
     { id: 'photo', label: '低刺激モード(点滅を抑える)', type: 'onoff', def: 0 },
     { id: 'ghost', label: 'ゴーストピース(落下位置の表示)', type: 'onoff', def: 1 },
     { id: 'speed', label: '横移動の速さ', type: 'list', opts: ['ゆったり', '標準', 'キビキビ'], def: 1 },
+    { id: 'keys', label: 'キー設定(操作キーの変更)', type: 'sub' },
     { id: 'reset', label: '⚠ 記録の初期化(ベスト・実績が消えます)', type: 'action' },
   ];
   let setVals = {}, setSel = 0, settingsOpen = false, setReturn = 'title', resetArmed = false;
@@ -1518,6 +1523,7 @@
     if (d.type === 'pct') return (setVals[d.id] * 10) + '%';
     if (d.type === 'onoff') return setVals[d.id] ? 'ON' : 'OFF';
     if (d.type === 'list') return d.opts[setVals[d.id]] || d.opts[0];
+    if (d.type === 'sub') return '開く ▶';
     return resetArmed ? 'もう一度押すと消えます!' : '2回押しで実行';
   }
   function buildSettingsDom() {
@@ -1525,8 +1531,9 @@
     SET_DEF.forEach((d, i) => {
       const row = document.createElement('div');
       row.className = d.type === 'action' ? 'srow danger' : 'srow';
+      if (d.id === 'keys') row.classList.add('kbonly');   // pointless without a keyboard
       row.innerHTML = '<span class="slabel">' + d.label + '</span>' +
-        (d.type === 'action'
+        (d.type === 'action' || d.type === 'sub'
           ? '<span class="sctrl"><b class="sval" id="sv_' + d.id + '">実行</b></span>'
           : '<span class="sctrl"><span class="sarr" data-d="-1">◀</span><b class="sval" id="sv_' + d.id + '"></b><span class="sarr" data-d="1">▶</span></span>');
       row.addEventListener('click', (e) => {
@@ -1549,6 +1556,7 @@
   function settingAdjust(dir) {
     const d = SET_DEF[setSel];
     Audio().resume();
+    if (d.type === 'sub') { openKeys(); return; }
     if (d.type === 'action') {
       if (!resetArmed) resetArmed = true;
       else {
@@ -1582,6 +1590,167 @@
     settingsOpen = false;
     saveSettings();
     showOverlay(setReturn);
+  }
+
+  // ---------------- key bindings (キー設定) ----------------
+  // Each gameplay action has two rebindable slots. System keys (pause,
+  // restart, mute, …) stay fixed so a bad config can never lock the player out.
+  const KEY_ACTIONS = [
+    { id: 'left', label: '左に移動' },
+    { id: 'right', label: '右に移動' },
+    { id: 'soft', label: 'ソフトドロップ' },
+    { id: 'hard', label: 'ハードドロップ' },
+    { id: 'cw', label: '右回転' },
+    { id: 'ccw', label: '左回転' },
+    { id: 'flip', label: '180°回転' },
+    { id: 'hold', label: 'ホールド' },
+  ];
+  const KEY_DEF = {
+    left: ['ArrowLeft', ''], right: ['ArrowRight', ''], soft: ['ArrowDown', ''],
+    hard: ['Space', ''], cw: ['ArrowUp', 'KeyX'], ccw: ['KeyZ', ''],
+    flip: ['KeyA', ''], hold: ['KeyC', 'ShiftLeft'],
+  };
+  const KEY_RESERVED = {
+    Escape: 'ポーズ', Enter: '決定', KeyP: 'ポーズ', KeyQ: 'タイトルへ戻る',
+    KeyR: 'リスタート', KeyM: 'ミュート', KeyF: '演出強度',
+    Backspace: '割り当て解除', Delete: '割り当て解除',
+  };
+  const KEY_NAMES = {
+    ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓',
+    Space: 'SPACE', ShiftLeft: '左SHIFT', ShiftRight: '右SHIFT',
+    Tab: 'TAB', CapsLock: 'CAPS', Backquote: '`', Minus: '-', Equal: '=',
+    BracketLeft: '[', BracketRight: ']', Backslash: '\\', Semicolon: ';',
+    Quote: "'", Comma: ',', Period: '.', Slash: '/', IntlRo: '\\(ろ)', IntlYen: '¥',
+  };
+  let keyBinds = {}, keyMap = {};
+  let keysOpen = false, keySel = 0, keySlot = 0, keyCapturing = false;
+
+  function keyName(code) {
+    if (!code) return '—';
+    if (KEY_NAMES[code]) return KEY_NAMES[code];
+    if (code.startsWith('Key')) return code.slice(3);
+    if (code.startsWith('Digit')) return code.slice(5);
+    if (code.startsWith('Numpad')) return 'テンキー' + code.slice(6);
+    return code;
+  }
+  function buildKeyMap() {
+    keyMap = {};
+    for (const a of KEY_ACTIONS) {
+      for (const c of keyBinds[a.id]) if (c) keyMap[c] = a.id;
+    }
+    const p = new Set(['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp', 'Space',
+      'ShiftLeft', 'ShiftRight']);
+    for (const c in keyMap) p.add(c);
+    PREVENT = [...p];
+  }
+  function actHeld(a) { return keyBinds[a].some(c => c && held[c]); }
+  function loadKeys() {
+    let raw = {};
+    try { raw = JSON.parse(localStorage.getItem('tn-keys') || '{}') || {}; } catch (e) { }
+    keyBinds = {};
+    for (const a of KEY_ACTIONS) {
+      const v = Array.isArray(raw[a.id]) ? raw[a.id] : [];
+      keyBinds[a.id] = [0, 1].map(i =>
+        (typeof v[i] === 'string' && !KEY_RESERVED[v[i]]) ? v[i] : (raw[a.id] ? '' : KEY_DEF[a.id][i]));
+    }
+    buildKeyMap();
+  }
+  function saveKeys() { try { localStorage.setItem('tn-keys', JSON.stringify(keyBinds)); } catch (e) { } }
+
+  function keyRowCount() { return KEY_ACTIONS.length + 1; }   // +1 = default-restore row
+  function buildKeysDom() {
+    if (!dom.keyList || dom.keyList.childElementCount) return;
+    KEY_ACTIONS.forEach((a, i) => {
+      const row = document.createElement('div');
+      row.className = 'srow';
+      row.innerHTML = '<span class="slabel">' + a.label + '</span>' +
+        '<span class="sctrl">' +
+        '<span class="kslot" data-slot="0"></span>' +
+        '<span class="kslot" data-slot="1"></span></span>';
+      row.addEventListener('click', (e) => {
+        const slot = e.target.closest('.kslot');
+        keySel = i; keySlot = slot ? parseInt(slot.dataset.slot, 10) : keySlot;
+        if (slot) { keyCapturing = true; Audio().sfx.ui(); }
+        renderKeys();
+      });
+      dom.keyList.appendChild(row);
+    });
+    const rst = document.createElement('div');
+    rst.className = 'srow';
+    rst.innerHTML = '<span class="slabel">デフォルトに戻す</span><span class="sctrl"><b class="sval">実行</b></span>';
+    rst.addEventListener('click', () => { keySel = KEY_ACTIONS.length; keysReset(); renderKeys(); });
+    dom.keyList.appendChild(rst);
+  }
+  function renderKeys() {
+    KEY_ACTIONS.forEach((a, i) => {
+      const row = dom.keyList.children[i];
+      if (!row) return;
+      row.classList.toggle('sel', i === keySel);
+      row.querySelectorAll('.kslot').forEach((el, s) => {
+        const code = keyBinds[a.id][s];
+        const capHere = keyCapturing && i === keySel && s === keySlot;
+        el.textContent = capHere ? 'キー入力待ち…' : keyName(code);
+        el.classList.toggle('cap', capHere);
+        el.classList.toggle('sel', !capHere && i === keySel && s === keySlot);
+        el.classList.toggle('empty', !capHere && !code);
+      });
+    });
+    const rst = dom.keyList.children[KEY_ACTIONS.length];
+    if (rst) rst.classList.toggle('sel', keySel === KEY_ACTIONS.length);
+  }
+  function keysReset() {
+    for (const a of KEY_ACTIONS) keyBinds[a.id] = KEY_DEF[a.id].slice();
+    buildKeyMap(); saveKeys();
+    toast('キー設定をデフォルトに戻しました', false);
+    Audio().sfx.ui();
+  }
+  function keysAssign(code) {
+    if (KEY_RESERVED[code]) {
+      toast(keyName(code) + ' は「' + KEY_RESERVED[code] + '」用に固定されています', false);
+      return;   // stay in capture mode
+    }
+    for (const a of KEY_ACTIONS) {   // a key can only mean one thing
+      keyBinds[a.id] = keyBinds[a.id].map(c => c === code ? '' : c);
+    }
+    keyBinds[KEY_ACTIONS[keySel].id][keySlot] = code;
+    keyCapturing = false;
+    buildKeyMap(); saveKeys(); renderKeys();
+    Audio().sfx.ui();
+  }
+  function keysKey(code) {
+    if (keyCapturing) {
+      if (code === 'Escape') { keyCapturing = false; renderKeys(); Audio().sfx.ui(); }
+      else if (code === 'Backspace' || code === 'Delete') {
+        keyBinds[KEY_ACTIONS[keySel].id][keySlot] = '';
+        keyCapturing = false;
+        buildKeyMap(); saveKeys(); renderKeys(); Audio().sfx.ui();
+      } else keysAssign(code);
+      return;
+    }
+    if (code === 'Escape') { Audio().sfx.ui(); closeKeys(); }
+    else if (code === 'ArrowUp') { keySel = (keySel + keyRowCount() - 1) % keyRowCount(); renderKeys(); }
+    else if (code === 'ArrowDown') { keySel = (keySel + 1) % keyRowCount(); renderKeys(); }
+    else if (code === 'ArrowLeft' || code === 'ArrowRight') { keySlot = 1 - keySlot; renderKeys(); }
+    else if (code === 'Enter') {
+      if (keySel === KEY_ACTIONS.length) { keysReset(); renderKeys(); }
+      else { keyCapturing = true; renderKeys(); Audio().sfx.ui(); }
+    } else if (code === 'Backspace' || code === 'Delete') {
+      if (keySel < KEY_ACTIONS.length) {
+        keyBinds[KEY_ACTIONS[keySel].id][keySlot] = '';
+        buildKeyMap(); saveKeys(); renderKeys(); Audio().sfx.ui();
+      }
+    }
+  }
+  function openKeys() {
+    keysOpen = true; keyCapturing = false; keySel = 0; keySlot = 0;
+    buildKeysDom(); renderKeys();
+    showOverlay('keys');
+    Audio().sfx.ui();
+  }
+  function closeKeys() {
+    keysOpen = false; keyCapturing = false;
+    showOverlay(settingsOpen ? 'settings' : setReturn);
+    if (settingsOpen) renderSettings();
   }
 
   // ---------------- help (遊び方) ----------------
@@ -1663,7 +1832,7 @@
   let touchMode = false;
   function initTouch() {
     touchMode = (window.matchMedia && matchMedia('(pointer: coarse)').matches) ||
-      (navigator.maxTouchPoints || 0) > 0;
+      (navigator.maxTouchPoints || 0) > 0 || !!(G.params && G.params.touch);
     // overlay buttons work for mouse users too
     if (dom.btnDemo) dom.btnDemo.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -1700,6 +1869,9 @@
     if (dom.btnSettingsBack) dom.btnSettingsBack.addEventListener('click', () => {
       if (settingsOpen) { Audio().sfx.ui(); closeSettings(); }
     });
+    if (dom.btnKeysBack) dom.btnKeysBack.addEventListener('click', () => {
+      if (keysOpen) { Audio().sfx.ui(); closeKeys(); }
+    });
     if (dom.btnSettings2) dom.btnSettings2.addEventListener('click', (e) => {
       e.stopPropagation(); openSettings();
     });
@@ -1711,18 +1883,21 @@
       Audio().resume(); Audio().sfx.ui(); G.start();
     });
     if (dom.tPause) dom.tPause.addEventListener('click', () => {
-      if (G.mode === 'playing' && !demoAuto) G.pause(true);
+      if (G.mode === 'playing') G.pause(true);
     });
     if (dom.btnQuit) dom.btnQuit.addEventListener('click', (e) => {
       e.stopPropagation();
       if (G.mode !== 'paused') return;
-      Audio().sfx.ui(); backToTitle();
+      Audio().sfx.ui();
+      if (demoAuto) { exitDemoToTitle(false); return; }
+      backToTitle();
       Audio().stopMusic(); Audio().startOverMusic();
     });
     if (dom.btnRestart) dom.btnRestart.addEventListener('click', (e) => {
       e.stopPropagation();
       if (G.mode !== 'paused') return;
-      Audio().sfx.ui(); G.start();
+      Audio().sfx.ui();
+      if (demoAuto) G.startDemoShow(); else G.start();
     });
     if (dom.ovPause) dom.ovPause.addEventListener('click', (e) => {
       if (e.target.closest('#btnSettings2') || e.target.closest('#btnQuit') || e.target.closest('#btnRestart')) return;
@@ -1733,18 +1908,47 @@
     });
     if (!touchMode) return;
     document.body.classList.add('touch');
+    // no keyboard here — strip every key name from the UI text
     if (dom.btnStart) dom.btnStart.textContent = 'タップでスタート';
     if (dom.btnRetry) dom.btnRetry.textContent = 'もう一度';
     if (dom.btnTitle2) dom.btnTitle2.textContent = 'タイトルへ';
+    if (dom.btnDemo) dom.btnDemo.textContent = '▶ 演出デモを見る';
+    if (dom.btnHelp) dom.btnHelp.textContent = '? 遊び方';
+    if (dom.btnSettings) dom.btnSettings.textContent = '⚙ 設定';
+    if (dom.btnMusic) dom.btnMusic.textContent = '♪ サウンドテスト';
+    if (dom.btnSettings2) dom.btnSettings2.textContent = '⚙ 設定';
+    if (dom.btnRestart) dom.btnRestart.textContent = 'リスタート';
+    if (dom.btnQuit) dom.btnQuit.textContent = 'タイトルへ戻る';
     const pausePress = dom.ovPause && dom.ovPause.querySelector('.press');
     if (pausePress) pausePress.textContent = 'タップで再開';
+    const notice = dom.ovTitle && dom.ovTitle.querySelector('.notice');
+    if (notice) notice.textContent = '⚠ 光の点滅表現があります(設定の「演出強度」で弱められます)';
+    const helpPress = dom.ovHelp && dom.ovHelp.querySelector('.press');
+    if (helpPress) helpPress.style.display = 'none';
+    const musicPress = dom.ovMusic && dom.ovMusic.querySelector('.press');
+    if (musicPress) musicPress.textContent = 'タップで再生';
+    const setPress = dom.ovSettings && dom.ovSettings.querySelector('.press');
+    if (setPress) setPress.textContent = 'タップで変更';
+    const helpBody = document.getElementById('helpBody');
+    if (helpBody) {
+      helpBody.innerHTML = helpBody.innerHTML
+        .replace('設定(S)の', '設定の')
+        .replace('操作が忙しい場合は<b>横移動の速さ</b>を「ゆったり」に。', '')
+        .replace('タイトルで <b>D</b> を押すとAIによる実演デモが',
+          'タイトルの「▶ 演出デモ」をタップするとAIによる実演デモが');
+    }
+    // tap the HOLD panel = hold (the up-flick alone was hard to discover)
+    const holdPanel = document.getElementById('holdPanel');
+    if (holdPanel) holdPanel.addEventListener('click', () => {
+      if (G.mode === 'playing' && !demoAuto && G.s && G.s.active) holdPiece();
+    });
 
     let sx = 0, sy = 0, st = 0, movedX = 0, axis = null, tracking = false;
     const cellPx = () => 2 * Math.min(innerHeight * 0.31, innerWidth * 0.40) / 10;
     window.addEventListener('pointerdown', (e) => {
       if (e.pointerType === 'mouse') return;
       if (e.target.closest('#overlay') || e.target.closest('#tPause') ||
-        e.target.closest('#demoBadge')) return;
+        e.target.closest('#demoBadge') || e.target.closest('#holdPanel')) return;
       if (G.mode !== 'playing' || demoAuto) return;
       tracking = true; axis = null; movedX = 0;
       sx = e.clientX; sy = e.clientY; st = performance.now();
@@ -1784,7 +1988,7 @@
   }
 
   // ---------------- input ----------------
-  const PREVENT = ['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp', 'Space', 'KeyZ', 'KeyX', 'KeyC', 'KeyA', 'ShiftLeft', 'ShiftRight'];
+  let PREVENT = [];   // rebuilt from key bindings in buildKeyMap()
 
   function onKeyDown(e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;   // leave browser shortcuts alone
@@ -1793,6 +1997,7 @@
     if (PREVENT.includes(code)) e.preventDefault();
     held[code] = true;
     Audio().resume();
+    if (keysOpen) { e.preventDefault(); keysKey(code); return; }
     if (helpOpen) {
       if (code === 'Escape' || code === 'KeyH') { Audio().sfx.ui(); closeHelp(); }
       return;
@@ -1877,34 +2082,35 @@
     }
 
     if (G.mode !== 'playing' || !G.s || !G.s.active) return;
-    switch (code) {
-      case 'ArrowLeft':
+    switch (keyMap[code]) {
+      case 'left':
         activeDir = -1; dasT = 0; arrT = 0; moveDir(-1); break;
-      case 'ArrowRight':
+      case 'right':
         activeDir = 1; dasT = 0; arrT = 0; moveDir(1); break;
-      case 'ArrowDown':
+      case 'soft':
         soft = true; break;
-      case 'ArrowUp': case 'KeyX':
+      case 'cw':
         rotate(1); break;
-      case 'KeyZ':
+      case 'ccw':
         rotate(-1); break;
-      case 'KeyA':
+      case 'flip':
         rotate(2); break;
-      case 'Space':
+      case 'hard':
         hardDrop(); break;
-      case 'KeyC': case 'ShiftLeft': case 'ShiftRight':
+      case 'hold':
         holdPiece(); break;
     }
   }
 
   function onKeyUp(e) {
     held[e.code] = false;
-    if (e.code === 'ArrowDown') soft = false;
-    if (e.code === 'ArrowLeft' && activeDir === -1) {
-      activeDir = held['ArrowRight'] ? 1 : 0; dasT = 0; arrT = 0;
+    const act = keyMap[e.code];
+    if (act === 'soft' && !actHeld('soft')) soft = false;
+    if (act === 'left' && activeDir === -1 && !actHeld('left')) {
+      activeDir = actHeld('right') ? 1 : 0; dasT = 0; arrT = 0;
     }
-    if (e.code === 'ArrowRight' && activeDir === 1) {
-      activeDir = held['ArrowLeft'] ? -1 : 0; dasT = 0; arrT = 0;
+    if (act === 'right' && activeDir === 1 && !actHeld('right')) {
+      activeDir = actHeld('left') ? -1 : 0; dasT = 0; arrT = 0;
     }
   }
 

@@ -32,6 +32,8 @@
       diag: q.has('diag'),
       fps: q.has('fps'),
       settings: q.has('settings'),
+      touch: q.has('touch'),
+      keys: q.has('keys'),
       music: q.has('music'),
       help: q.has('help'),
     };

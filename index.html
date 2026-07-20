@@ -17,7 +17,7 @@
 
 <div id="hud">
   <div id="leftCol">
-    <div class="panel">
+    <div class="panel" id="holdPanel">
       <h3>HOLD</h3>
       <canvas id="holdCanvas" width="150" height="104"></canvas>
     </div>
@@ -81,7 +81,7 @@
       <div><b>タップ 左 / 右</b><span>回転</span></div>
       <div><b>下へフリック</b><span>ハードドロップ</span></div>
       <div><b>下へゆっくり</b><span>ソフトドロップ</span></div>
-      <div><b>上へフリック</b><span>ホールド</span></div>
+      <div><b>上へフリック / HOLD枠タップ</b><span>ホールド</span></div>
     </div>
     <p class="press" id="btnStart">PRESS ENTER</p>
     <p class="pressSub" id="btnDemo">▶ 演出デモを見る (D)</p>
@@ -145,6 +145,12 @@
     <div id="setList"></div>
     <p class="press">↑↓ 選択 · ←→ 変更 · ESC / S で閉じる</p>
     <p class="pressSub obtn" id="btnSettingsBack">← 戻る</p>
+  </div>
+  <div id="ovKeys" style="display:none">
+    <h2>キー設定</h2>
+    <div id="keyList"></div>
+    <p class="press">↑↓ 選択 · ←→ 枠を切替 · ENTER で割り当て · BS で解除 · ESC で戻る</p>
+    <p class="pressSub obtn" id="btnKeysBack">← 設定に戻る</p>
   </div>
   <div id="ovOver" style="display:none">
     <h2 class="go">GAME OVER</h2>

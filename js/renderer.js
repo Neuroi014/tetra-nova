@@ -426,7 +426,7 @@
     gl.uniformMatrix4fv(U(prog.glass, 'uProj'), false, projM);
     gl.uniformMatrix4fv(U(prog.glass, 'uView'), false, view);
     gl.uniformMatrix4fv(U(prog.glass, 'uModel'), false, glassModel);
-    gl.uniform2f(U(prog.glass, 'uHalf'), 5.75, 10.75);
+    gl.uniform2f(U(prog.glass, 'uHalf'), 5.5, 10.5);
     gl.uniform1i(U(prog.glass, 'uBg'), 0);
     gl.bindTexture(gl.TEXTURE_2D, fbBg.tex);
     gl.uniform2f(U(prog.glass, 'uRes'), W, Hh);
@@ -500,9 +500,10 @@
     }
     // frame pillars + base
     const pe = 0.45 + energy * 1.9 + FX.comboGlow * 0.8;
-    pushCube(-6.1, 10, 0, 0.5, 21.9, 1.05, acc[0], acc[1], acc[2], pe, 1, false); solidCount++;
-    pushCube(6.1, 10, 0, 0.5, 21.9, 1.05, acc[0], acc[1], acc[2], pe, 1, false); solidCount++;
-    pushCube(0, -0.95, 0, 12.7, 0.5, 1.05, acc[0], acc[1], acc[2], pe * 0.8, 1, false); solidCount++;
+    // walls sit flush with the stack: cell faces reach ±4.96, wall inner face ±5.02
+    pushCube(-5.27, 10, 0, 0.5, 21.0, 1.05, acc[0], acc[1], acc[2], pe, 1, false); solidCount++;
+    pushCube(5.27, 10, 0, 0.5, 21.0, 1.05, acc[0], acc[1], acc[2], pe, 1, false); solidCount++;
+    pushCube(0, -0.27, 0, 11.05, 0.5, 1.05, acc[0], acc[1], acc[2], pe * 0.8, 1, false); solidCount++;
 
     // pachinko reach spotlight: the winning column glows with lamp-color grammar
     const reach = game.reach;
