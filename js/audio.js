@@ -47,6 +47,7 @@
     if (!ctx) { try { buildCtx(); } catch (e) { } }
     if (ctx && ctx.state !== 'running') ctx.resume();  // incl. Safari 'interrupted'
   };
+  A.running = function () { return !!(ctx && ctx.state === 'running'); };
 
   function buildCtx() {
     if (ctx) return;

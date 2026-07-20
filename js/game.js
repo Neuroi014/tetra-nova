@@ -894,6 +894,13 @@
     if (params.music) setTimeout(openJukebox, 50);
     if (params.help) setTimeout(openHelp, 50);
     window.addEventListener('pointerdown', ensureTitleMusic);
+    // best-effort autoplay: browsers normally demand a gesture first, but
+    // when the policy allows it (e.g. returning visitors with high media
+    // engagement), the title BGM starts the moment the page opens
+    setTimeout(() => {
+      Audio().resume();
+      setTimeout(() => { if (Audio().running()) ensureTitleMusic(); }, 350);
+    }, 250);
     window.addEventListener('blur', () => { if (G.mode === 'playing') G.pause(true); });
     document.addEventListener('visibilitychange', () => {
       Audio().setHidden(document.hidden);   // hard-mute: no stray voices off-tab
@@ -936,6 +943,15 @@
     dom.cutinKanji.textContent = kanji || '';
     dom.cutin.className = ''; void dom.cutin.offsetWidth;
     dom.cutin.className = 'run ' + cls;
+    // 「2連テトリス!!」等が縦画面で見切れないよう、はみ出す分だけ縮める
+    // (フォントは大きいまま、画面に入り切る最大サイズで出す)
+    dom.cutinText.style.fontSize = '';
+    const maxW = window.innerWidth * 0.94;
+    const w = dom.cutinText.scrollWidth;
+    if (w > maxW) {
+      const base = parseFloat(getComputedStyle(dom.cutinText).fontSize);
+      dom.cutinText.style.fontSize = Math.max(24, base * maxW / w) + 'px';
+    }
     if (cutinTimer) clearTimeout(cutinTimer);
     cutinTimer = setTimeout(() => { dom.cutin.className = ''; }, 950);
   }
@@ -1507,6 +1523,12 @@
       const fx = localStorage.getItem('tn-fx');
       if (fx != null && setVals.fx == null) setVals.fx = parseInt(fx, 10) || 0;
     } catch (e) { }
+    // phones: OS-level TTS ducks ALL other audio for seconds per utterance
+    // (the "BGM goes quiet after start" report) — announcer defaults OFF on
+    // touch devices; an explicitly saved user choice is respected as-is
+    if (setVals.voice == null &&
+      ((window.matchMedia && matchMedia('(pointer: coarse)').matches) ||
+        (navigator.maxTouchPoints || 0) > 0)) setVals.voice = 0;
     for (const d of SET_DEF) if (d.type !== 'action' && setVals[d.id] == null) setVals[d.id] = d.def;
     applySettings();
   }
