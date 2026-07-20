@@ -1523,12 +1523,20 @@
       const fx = localStorage.getItem('tn-fx');
       if (fx != null && setVals.fx == null) setVals.fx = parseInt(fx, 10) || 0;
     } catch (e) { }
-    // phones: OS-level TTS ducks ALL other audio for seconds per utterance
-    // (the "BGM goes quiet after start" report) — announcer defaults OFF on
-    // touch devices; an explicitly saved user choice is respected as-is
-    if (setVals.voice == null &&
-      ((window.matchMedia && matchMedia('(pointer: coarse)').matches) ||
-        (navigator.maxTouchPoints || 0) > 0)) setVals.voice = 0;
+    // phones: OS-level TTS ducks ALL other audio around each utterance
+    // (the "BGM goes quiet around READY→GO" report) — announcer defaults
+    // OFF on touch devices
+    const touchLike = (window.matchMedia && matchMedia('(pointer: coarse)').matches) ||
+      (navigator.maxTouchPoints || 0) > 0;
+    if (setVals.voice == null && touchLike) setVals.voice = 0;
+    // one-time migration: settings saved BEFORE this fix carry voice:1 —
+    // switch those phones off once; re-enabling in settings sticks after
+    try {
+      if (touchLike && setVals.voice && !localStorage.getItem('tn-voicemig')) {
+        setVals.voice = 0;
+        localStorage.setItem('tn-voicemig', '1');
+      }
+    } catch (e) { }
     for (const d of SET_DEF) if (d.type !== 'action' && setVals[d.id] == null) setVals[d.id] = d.def;
     applySettings();
   }
