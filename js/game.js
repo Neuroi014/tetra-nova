@@ -1912,6 +1912,7 @@
   function openJukebox() {
     if (musicOpen || G.mode !== 'title') return;
     musicOpen = true;
+    ensureTitleMusic();                // J as the very first input: start it now
     musSel = 0;                        // the title loop is what's playing now
     musPlaying = 0;
     buildJukeboxDom(); renderJukebox();
@@ -1921,7 +1922,9 @@
   function closeJukebox() {
     musicOpen = false;
     jukeReset();
-    Audio().startOverMusic();   // back to the title loop
+    // if the title loop is already what's playing, let it run — restarting
+    // it from bar 1 on every exit sounded unnatural
+    if (musPlaying !== 0) Audio().startOverMusic();
     showOverlay('title');
   }
 
