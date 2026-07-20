@@ -1645,22 +1645,56 @@
       'ShiftLeft', 'ShiftRight']);
     for (const c in keyMap) p.add(c);
     PREVENT = [...p];
+    renderTitleControls();
+  }
+  function titleKeyLabel(codes) {
+    const both = codes.includes('ShiftLeft') && codes.includes('ShiftRight');
+    const names = [];
+    for (const c of codes) {
+      const n = (both && (c === 'ShiftLeft' || c === 'ShiftRight')) ? 'SHIFT' : keyName(c);
+      if (!names.includes(n)) names.push(n);
+    }
+    return names.join(' / ');
+  }
+  // the title-screen controls list always mirrors the current bindings
+  function renderTitleControls() {
+    const el = dom.ovTitle && dom.ovTitle.querySelector('.controls');
+    if (!el) return;
+    const rows = [];
+    for (const a of KEY_ACTIONS) rows.push([titleKeyLabel(keyBinds[a.id]), a.label]);
+    // demo/settings/sound-test/help keys already sit on their buttons below
+    rows.push(['ESC / P', 'ポーズ'], ['M', 'ミュート'],
+      ['R', 'リスタート'], ['F', '演出強度']);
+    el.innerHTML = rows.map(r =>
+      '<div><b>' + r[0] + '</b><span>' + r[1] + '</span></div>').join('');
   }
   function actHeld(a) { return keyBinds[a].some(c => c && held[c]); }
   function loadKeys() {
     let raw = {};
-    // tn-keys3: earlier schema versions could store partial/gapped mappings
-    try { raw = JSON.parse(localStorage.getItem('tn-keys3') || '{}') || {}; } catch (e) { }
+    // tn-keys4: earlier schema versions could store partial/gapped mappings
+    try { raw = JSON.parse(localStorage.getItem('tn-keys4') || '{}') || {}; } catch (e) { }
     keyBinds = {};
     for (const a of KEY_ACTIONS) {
       let v = Array.isArray(raw[a.id]) ? raw[a.id] : null;
       if (v) v = [...new Set(v.filter(c => typeof c === 'string' && c && !KEY_RESERVED[c]))].slice(0, KEY_MAX);
-      // an action must never end up unbound — empty falls back to defaults
-      keyBinds[a.id] = (v && v.length) ? v : KEY_DEF[a.id].slice();
+      keyBinds[a.id] = v || KEY_DEF[a.id].slice();
+    }
+    // sanitize: a key may only belong to one action (first wins) …
+    const taken = new Set();
+    for (const a of KEY_ACTIONS) {
+      keyBinds[a.id] = keyBinds[a.id].filter(c => !taken.has(c));
+      keyBinds[a.id].forEach(c => taken.add(c));
+    }
+    // … and no action may be left unbound — refill from free default keys
+    for (const a of KEY_ACTIONS) {
+      if (keyBinds[a.id].length) continue;
+      keyBinds[a.id] = KEY_DEF[a.id].filter(c => !taken.has(c));
+      if (!keyBinds[a.id].length) keyBinds[a.id] = KEY_DEF[a.id].slice();   // last resort
+      keyBinds[a.id].forEach(c => taken.add(c));
     }
     buildKeyMap();
   }
-  function saveKeys() { try { localStorage.setItem('tn-keys3', JSON.stringify(keyBinds)); } catch (e) { } }
+  function saveKeys() { try { localStorage.setItem('tn-keys4', JSON.stringify(keyBinds)); } catch (e) { } }
 
   function keyRowCount() { return KEY_ACTIONS.length + 1; }   // +1 = default-restore row
   function keyChipCount(id) {   // bound keys + the「+」chip while below the cap
@@ -1743,13 +1777,21 @@
       toast(keyName(code) + ' は「' + KEY_RESERVED[code] + '」用に固定されています', false);
       return;   // stay in capture mode
     }
+    const target = KEY_ACTIONS[keySel];
+    let stolen = null;
     for (const a of KEY_ACTIONS) {   // a key can only mean one thing
+      if (a.id !== target.id && keyBinds[a.id].includes(code)) stolen = a;
       keyBinds[a.id] = keyBinds[a.id].filter(c => c !== code);
     }
-    const arr = keyBinds[KEY_ACTIONS[keySel].id];
+    const arr = keyBinds[target.id];
     if (keySlot >= arr.length) { if (arr.length < KEY_MAX) arr.push(code); }
     else arr[keySlot] = code;
     keyCapturing = false;
+    // never silently strip a key from another action — say it out loud
+    if (stolen) {
+      toast('「' + keyName(code) + '」を ' + stolen.label + ' から ' + target.label + ' に付け替えました', false);
+      if (!keyBinds[stolen.id].length) toast('⚠ ' + stolen.label + ' のキーが無くなりました', true);
+    }
     buildKeyMap(); saveKeys(); renderKeys();
     Audio().sfx.ui();
   }
