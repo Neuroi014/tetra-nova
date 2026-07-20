@@ -7,7 +7,7 @@ html, body {
   touch-action: none;
   -webkit-tap-highlight-color: transparent;
   background: #04050f;
-  font-family: 'Avenir Next', 'Helvetica Neue', Arial, sans-serif;
+  font-family: 'Avenir Next', 'Helvetica Neue', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', Arial, sans-serif;
   color: #cfe6ff;
   user-select: none;
 }
@@ -179,7 +179,7 @@ body.danger .panel {
   position: absolute;
   top: 50%; left: 50%;
   transform: translate(-50%, -54%) skewY(-5deg);
-  font-family: 'Arial Black', Arial, sans-serif;
+  font-family: 'Arial Black', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', Arial, sans-serif;
   font-style: italic;
   font-weight: 900;
   font-size: clamp(54px, 8.5vw, 130px);
@@ -187,6 +187,7 @@ body.danger .panel {
   white-space: nowrap;
   color: #ffffff;
   -webkit-text-stroke: 3px rgba(10, 8, 40, 0.9);
+  paint-order: stroke fill;   /* stroke stays BEHIND the fill on every browser */
   text-shadow:
     0 0 26px rgba(255, 255, 255, 0.95),
     0 6px 0 rgba(10, 8, 40, 0.65),
@@ -204,6 +205,7 @@ body.danger .panel {
   position: absolute;
   top: 50%; right: 10%;
   transform: translateY(-56%) skewY(-5deg) rotate(6deg);
+  font-family: 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', sans-serif;
   font-weight: 900;
   font-size: clamp(140px, 22vw, 330px);
   color: rgba(255, 255, 255, 0.16);
@@ -357,6 +359,7 @@ body.cinebars #cbTop, body.cinebars #cbBot { height: 6.5vh; }
   background-clip: text;
   -webkit-text-fill-color: transparent;
   -webkit-text-stroke: 2px rgba(255, 255, 255, 0.55);
+  paint-order: stroke fill;
   filter:
     drop-shadow(0 0 30px rgba(255, 255, 255, 0.85))
     drop-shadow(0 8px 0 rgba(10, 8, 40, 0.6));
@@ -764,7 +767,16 @@ body.touch .srow.kbonly { display: none; }      /* key config needs a keyboard *
   #demoBadge span { display: none; }
   #demoStat { font-size: 10px; }
   #ovTitle .logo { font-size: min(15vw, 16vh); }
-  .controls { grid-template-columns: repeat(2, minmax(0, auto)); gap: 6px 16px; font-size: 12px; margin-top: 20px; }
+  .controls { grid-template-columns: repeat(2, minmax(0, auto)); gap: 6px 16px; font-size: 12px; margin-top: 20px; max-width: 94vw; }
+  /* one narrow column on phones — two columns spill past the screen edge */
+  body.touch .controlsTouch {
+    grid-template-columns: auto;
+    gap: 5px 0;
+    max-width: 92vw;
+    width: auto;
+    font-size: 12px;
+    padding: 12px 18px;
+  }
   .stat.aux { display: none; }
   #msg { font-size: 13px; }
   #finalStats { min-width: 0; width: 86vw; padding: 12px 16px; }

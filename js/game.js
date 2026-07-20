@@ -23,29 +23,24 @@
     const h = HANDLING[Math.max(0, Math.min(2, i))] || HANDLING[1];
     DAS = h.das; ARR = h.arr;
   }
-  // Post-20G difficulty, per verified real-game specs:
-  //  Lv1-20  : guideline Extended Placement (0.5s, 15 move-resets)
-  //  Lv21-30 : MASTER — Tetris Effect Master curve: lock delay steps
-  //            491.6ms → 91.6ms (5.5f) at Lv30, Extended kept (TE-faithful)
-  //  Lv31+   : GRAND MASTER — guideline §5.9 Classic Lock Down (step reset,
-  //            TGM lineage): move/rotate NEVER refresh the timer, only falling
-  //            to a lower row does; delay eases to the Shirase floor 133ms (8f)
-  // Post-saturation difficulty (gravity caps at lv20, so the squeeze must
-  // come from lock delay + reset budget, TGM/Tetris-Effect style — and it
-  // must ENGAGE where real runs actually live, not at lv30+):
-  //   lv<=15  : guideline 0.5s, Extended Placement 15 resets
-  //   16-28   : lock delay slides 0.5 → 0.133s (8 frames, Shirase floor)
-  //   29+     : 0.117s (7f) floor, reset budget shrinks 15→10→6→3
+  // Post-20G difficulty. Design goal (user-directed): a seasoned player must
+  // be able to KEEP playing normally past 200 lines — it keeps tightening,
+  // but gently, never into TGM-Shirase frame-counting territory:
+  //  Lv1-20  : guideline Extended Placement (0.5s, 15 move-resets); gravity
+  //            reaches ~20G at lv20 — that alone is "normal hard"
+  //  Lv21-30 : MASTER — lock delay eases 0.5 → 0.35s (15ms per level)
+  //  Lv31-45 : GRAND MASTER — 0.35 → 0.28s, reset budget 15 → 12
+  //  Lv46+   : slow drift to the 0.25s floor, resets 9 — hard, still human
   function lockDelaySec(lv) {
-    if (lv <= 15) return 0.5;
-    if (lv <= 28) return 0.5 - (lv - 15) * ((0.5 - 0.133) / 13);
-    return Math.max(0.117, 0.133 - (lv - 28) * 0.004);
+    if (lv <= 20) return 0.5;
+    if (lv <= 30) return 0.5 - (lv - 20) * 0.015;
+    if (lv <= 45) return 0.35 - (lv - 30) * (0.07 / 15);
+    return Math.max(0.25, 0.28 - (lv - 45) * 0.002);
   }
   function lockResets(lv) {
-    if (lv <= 18) return 15;
-    if (lv <= 24) return 10;
-    if (lv <= 29) return 6;
-    return 3;
+    if (lv <= 30) return 15;
+    if (lv <= 45) return 12;
+    return 9;
   }
   // entry delay: zero on plain locks (responsiveness), a short beat after
   // line clears so the payoff lands — modern guideline line-clear delay.
@@ -58,6 +53,9 @@
   let gravAcc = 0, lockTimer = 0, areTimer = 0, pendingSpawn = false;
   let soft = false, softStep = 0;
   let held = {};          // code -> true
+  // 先行入力: taps during line-clear delay / READY buffer until next spawn.
+  // Rotation + hold only (like PPT/TE) — a buffered hard drop would misdrop.
+  let bufRot = 0, bufHold = false;
   let activeDir = 0, dasT = 0, arrT = 0;
   let playTime = 0, overTimer = 0;
   let danger = false, alarm = false, fever = false;
@@ -1104,6 +1102,7 @@
     Pt().reset();
     gravAcc = 0; lockTimer = 0; areTimer = 0; pendingSpawn = false;
     soft = false; activeDir = 0; playTime = 0; overTimer = 0;
+    bufRot = 0; bufHold = false;
     danger = false; displayScore = 0; scriptT = 0; script = [];
     rainAcc = 0; tickAcc = 0;
     stats = { maxCombo: 0, tspins: 0, tetrises: 0, pcs: 0, maxB2b: 0 };
@@ -1197,6 +1196,7 @@
     if (on && G.mode === 'playing') {
       G.mode = 'paused'; showOverlay('pause'); Audio().setPaused(true);
       held = {}; activeDir = 0; soft = false; dasT = 0; arrT = 0;
+      bufRot = 0; bufHold = false;
       if (introActive && pendingSpawn) {
         // freeze mid-READY is messy — cancel the whole opener and replay it
         // from zero on resume, perfectly resynced
@@ -1244,7 +1244,9 @@
     if (actHeld('cw')) rotate(1);
     else if (actHeld('ccw')) rotate(-1);
     else if (actHeld('flip')) rotate(2);
-    if (actHeld('hold')) holdPiece();
+    else if (bufRot) rotate(bufRot);   // buffered tap from during the delay
+    if (actHeld('hold') || bufHold) holdPiece();
+    bufRot = 0; bufHold = false;
   }
 
   function gameOver() {
@@ -1382,7 +1384,7 @@
         FX().doGlitch(0.5);
       } else if (ev.level === 31) {
         cutin('GRAND MASTER', '神', 'rainbow');
-        toast('GRAND MASTER: 接地リセット消滅', false);
+        toast('GRAND MASTER: ロック猶予がさらに縮む', false);
         FX().doGlitch(0.9);
         Pt().goldRain(150);
       }
@@ -2156,7 +2158,17 @@
       return;
     }
 
-    if (G.mode !== 'playing' || !G.s || !G.s.active) return;
+    if (G.mode !== 'playing' || !G.s) return;
+    if (!G.s.active || pendingSpawn) {
+      if (demoAuto) return;
+      switch (keyMap[code]) {   // 先行入力 buffer — consumed at next spawn
+        case 'cw': bufRot = 1; break;
+        case 'ccw': bufRot = -1; break;
+        case 'flip': bufRot = 2; break;
+        case 'hold': bufHold = true; break;
+      }
+      return;
+    }
     switch (keyMap[code]) {
       case 'left':
         activeDir = -1; dasT = 0; arrT = 0; moveDir(-1); break;
